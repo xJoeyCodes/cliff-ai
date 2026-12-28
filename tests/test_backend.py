@@ -369,3 +369,19 @@ def test_openapi(client):
     )
     assert paths["/investigations/{key}/releases"]["post"]["security"]
     assert client.get("/audit", headers=SUPPORT).status_code == 403
+
+
+def test_workspace_access(client, monkeypatch):
+    assert client.get("/session").status_code == 401
+    assert client.get("/session", headers=SUPPORT).json()["scopes"] == []
+    assert "delivery" in client.get("/session", headers=ENGINEER).json()["scopes"]
+    path, _ = candidate(client, monkeypatch)
+    items = client.get("/tickets?queue=reviews", headers=ENGINEER).json()
+    assert items[0]["investigations"][0]["id"] == path.split("/")[-1]
+    assert client.get("/tickets?q=%25", headers=SUPPORT).json() == []
+    assert client.get(path + "/report", headers=SUPPORT).status_code == 403
+    assert (
+        client.get(path + "/report", headers=ENGINEER).json()["stage"] == "awaiting_engineer_review"
+    )
+    assert client.get("/mercury", headers=SUPPORT).status_code == 403
+    assert client.get("/mercury", headers=ENGINEER).json()["revision"] is None

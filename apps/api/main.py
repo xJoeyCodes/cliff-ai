@@ -1,3 +1,5 @@
+from typing import Literal
+from fastapi import Query
 from apps.api import review, mercury
 from apps.api.execution import canonical
 from concurrent.futures import ThreadPoolExecutor
@@ -225,18 +227,66 @@ def submit(
     return Investigation(id=key, ticket=ticket, state="triaging")
 
 
+class SessionInfo(BaseModel):
+    capability: str
+    scopes: list[Scope]
+
+
+@app.get("/session")
+def session_info(actor: User) -> SessionInfo:
+    from sandbox.manager import PROFILES
+
+    return SessionInfo(capability=actor, scopes=list(PROFILES) if actor == "engineer" else [])
+
+
 @app.get("/tickets")
-def tickets(actor: User, offset: int = 0) -> list[Detail]:
+def tickets(
+    actor: User,
+    offset: int = 0,
+    q: Annotated[str, Query(max_length=160)] = "",
+    queue: Literal["all", "investigations", "reviews"] = "all",
+) -> list[Detail]:
     with read() as conn:
-        return [
-            Detail(**item)
-            for item in conn.execute(
-                sa.select(db.tickets)
-                .order_by(db.tickets.c.created.desc())
+        statement = sa.select(db.tickets)
+        if q.strip():
+            needle = q.strip().lower()
+            statement = statement.where(
+                sa.or_(
+                    sa.func.lower(db.tickets.c.description).contains(needle, autoescape=True),
+                    db.tickets.c.id.contains(needle, autoescape=True),
+                    sa.exists(
+                        sa.select(db.runs.c.id).where(
+                            db.runs.c.ticket == db.tickets.c.id,
+                            db.runs.c.id.contains(needle, autoescape=True),
+                        )
+                    ),
+                )
+            )
+        if queue != "all":
+            match = (
+                db.runs.c.state == "awaiting_engineer_review"
+                if queue == "reviews"
+                else db.runs.c.scope != ""
+            )
+            statement = statement.where(
+                sa.exists(sa.select(db.runs.c.id).where(db.runs.c.ticket == db.tickets.c.id, match))
+            )
+        page = {
+            row.id: Detail(**row)
+            for row in conn.execute(
+                statement.order_by(db.tickets.c.created.desc(), db.tickets.c.id)
                 .limit(100)
                 .offset(max(offset, 0))
             ).mappings()
-        ]
+        }
+        if page:
+            for run in conn.execute(
+                sa.select(db.runs)
+                .where(db.runs.c.ticket.in_(list(page)))
+                .order_by(db.runs.c.created.desc())
+            ).mappings():
+                page[run.ticket].investigations.append(status(run))
+        return list(page.values())
 
 
 @app.get("/tickets/{key}")
@@ -486,6 +536,41 @@ class Assessment(BaseModel):
     validation: list[dict]
     risk: str = "Synthetic fixture only. Human review required."
     model_config = ConfigDict(extra="allow")
+
+
+@app.get("/investigations/{key}/report")
+def assessment(key: str, actor: Engineer) -> Assessment:
+    from apps.api.investigator.bundle import summary
+
+    with read() as conn:
+        return Assessment.model_validate(jsonable_encoder(summary(snapshot(conn, key))))
+
+
+class Target(BaseModel):
+    revision: str | None
+    run: str | None
+    baseline: str
+    ready: bool
+    busy: bool
+
+
+@app.get("/mercury")
+def target(actor: Engineer) -> Target:
+    slot = app.state.live
+    with slot.guard, read() as conn:
+        current = db.row(conn, db.live, "mercury")
+        pending = conn.scalar(
+            sa.select(db.releases.c.id).where(
+                db.releases.c.state.in_(["releasing", "recovery_failed"])
+            )
+        )
+        return Target(
+            revision=slot.revision,
+            run=current.run if current and current.run else None,
+            baseline=digest(review.fixture()["shop.py"]),
+            ready=slot.active is not None,
+            busy=bool(pending),
+        )
 
 
 class Review(BaseModel):

@@ -1,73 +1,413 @@
 import asyncio
+import hmac
+import json
 import os
-from contextlib import asynccontextmanager
-from uuid import uuid4
+import re
+from contextlib import asynccontextmanager, contextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
-from sqlalchemy import Column, MetaData, String, Table, create_engine, select
+import sqlalchemy as sa
+from fastapi import FastAPI, Depends, HTTPException, Header
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict
 
 from packages.contracts.models import Investigation, Ticket
+from apps.api.investigator.graph import Case
+from apps.api.investigator.provider import clean
+from apps.api import store as db
+from apps.api.execution import Jobs
+from sandbox.manager import Invocation
+from sandbox.policy import Scope, digest
 
-engine = create_engine(os.getenv("CLIFF_DATABASE_URL", "sqlite:///./cliff.db"))
-metadata = MetaData()
-cases = Table(
-    "investigations",
-    metadata,
-    Column("id", String, primary_key=True),
-    Column("payload", String, nullable=False),
+engine = sa.create_engine(
+    os.getenv("CLIFF_DATABASE_URL", "sqlite:///./cliff.db"),
+    connect_args={"check_same_thread": False, "timeout": 10},
 )
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    metadata.create_all(engine)
-    yield
-    engine.dispose()
+async def lifespan(app):
+    db.migrate(engine)
+    app.state.jobs = Jobs(engine)
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(app.state.jobs.close)
+        engine.dispose()
 
 
-app = FastAPI(title="Cliff", lifespan=lifespan)
+class Error(BaseModel):
+    error: str
+
+
+app = FastAPI(
+    title="Cliff operator API",
+    version="0.5",
+    lifespan=lifespan,
+    responses={n: {"model": Error} for n in (401, 403, 404, 409, 422, 500)},
+)
+
+
+@app.exception_handler(HTTPException)
+async def problem(request, exc):
+    return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return JSONResponse({"error": "invalid_request"}, status_code=422)
+
+
+@app.exception_handler(Exception)
+async def unavailable(request, exc):
+    return JSONResponse({"error": "service_failure"}, status_code=500)
+
+
+@contextmanager
+def read():
+    with db.mutex, engine.connect() as conn:
+        yield conn
+
+
+def get(conn, table, key):
+    found = db.row(conn, table, key)
+    if found is None:
+        raise HTTPException(404, "unknown_record")
+    return found
+
+
+def require(condition):
+    if not condition:
+        raise HTTPException(409, "transition_denied")
+
+
+bearer = HTTPBearer(auto_error=False)
+
+
+def identity(auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
+    if auth:
+        with read() as conn:
+            users = conn.execute(sa.select(db.identities)).all()
+        matches = [
+            u
+            for u in users
+            if len(token := os.getenv("CLIFF_" + u.id.upper() + "_TOKEN", "")) >= 16
+            and hmac.compare_digest(token.encode(), auth.credentials.encode())
+        ]
+        if len(matches) == 1:
+            return matches[0].capability
+    raise HTTPException(401, "authentication_required")
+
+
+def engineer(actor: Annotated[str, Depends(identity)]):
+    if actor != "engineer":
+        raise HTTPException(403, "engineer_required")
+    return actor
+
+
+User = Annotated[str, Depends(identity)]
+Engineer = Annotated[str, Depends(engineer)]
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Start(Input):
+    scope: Scope
+
+
+class Receipt(BaseModel):
+    id: str
+    state: str
+
+
+class Status(Receipt):
+    ticket: str
+    scope: str
+    created: str
+    reason: str | None = None
+    investigation: str | None = None
+
+
+class Detail(BaseModel):
+    id: str
+    description: str
+    created: str
+    author: str
+    investigations: list[Status] = []
+
+
+class Artifact(BaseModel):
+    id: str
+    digest: str
+    size: int
+
+
+class Evidence(BaseModel):
+    tools: list[Invocation]
+    artifacts: list[Artifact]
+
+
+class Test(BaseModel):
+    position: int
+    observation: Invocation
+
+
+class Diff(BaseModel):
+    baseline: str
+    digest: str
+    revision: str
+    diff: str
+    proof: str
+    status: str
+
+
+class Audit(BaseModel):
+    id: str
+    actor: str
+    action: str
+    subject: str
+    created: str
+
+
+def status(item):
+    snapshot = json.loads(item.snapshot)
+    return Status(**item, reason=snapshot.get("failure"), investigation=snapshot.get("id"))
+
+
+def snapshot(conn, key):
+    value = get(conn, db.runs, key).snapshot
+    if value == "{}":
+        raise HTTPException(409, "no_evidence")
+    return Case.model_validate_json(value)
 
 
 @app.get("/health")
-def health():
-    with engine.connect() as connection:
-        connection.execute(select(1))
+def health() -> dict[str, str]:
+    with read() as conn:
+        conn.execute(sa.select(1))
     return {"status": "ok"}
 
 
 @app.post("/tickets", status_code=201)
 def submit(ticket: Ticket) -> Investigation:
-    case = Investigation(id=uuid4().hex, ticket=ticket, state="triaging")
-    with engine.begin() as connection:
-        connection.execute(cases.insert().values(id=case.id, payload=case.model_dump_json()))
-    return case
+    ticket = Ticket(description=clean(ticket.description))
+    with db.write(engine) as conn:
+        key = db.create(conn, ticket.description, "intake")
+    return Investigation(id=key, ticket=ticket, state="triaging")
 
 
-def read_case(case_id: str) -> Investigation:
-    with engine.connect() as connection:
-        payload = connection.scalar(select(cases.c.payload).where(cases.c.id == case_id))
-    if payload is None:
-        raise HTTPException(404)
-    return Investigation.model_validate_json(payload)
+@app.get("/tickets")
+def tickets(actor: User, offset: int = 0) -> list[Detail]:
+    with read() as conn:
+        return [
+            Detail(**item)
+            for item in conn.execute(
+                sa.select(db.tickets)
+                .order_by(db.tickets.c.created.desc())
+                .limit(100)
+                .offset(max(offset, 0))
+            ).mappings()
+        ]
 
 
-@app.get("/investigations/{case_id}/events")
-def events(case_id: str):
-    initial = read_case(case_id)
+@app.get("/tickets/{key}")
+def ticket(key: str, actor: User) -> Detail:
+    with read() as conn:
+        items = conn.execute(
+            sa.select(db.runs).where(db.runs.c.ticket == key).order_by(db.runs.c.created)
+        ).mappings()
+        return Detail(**get(conn, db.tickets, key), investigations=[status(item) for item in items])
+
+
+@app.post("/tickets/{key}/investigations", status_code=202)
+def start(key: str, body: Start, actor: Engineer) -> Receipt:
+    with db.write(engine) as conn:
+        get(conn, db.tickets, key)
+        states = (
+            conn.execute(sa.select(db.runs.c.state).where(db.runs.c.ticket == key)).scalars().all()
+        )
+        require(
+            not set(states).intersection(
+                {
+                    "queued",
+                    "running",
+                    "cancelling",
+                    "approved",
+                    "releasing",
+                    "awaiting_engineer_review",
+                }
+            )
+        )
+        if db.row(conn, db.runs, key).state != "triaging":
+            other = db.uid()
+            conn.execute(
+                db.runs.insert().values(
+                    id=other,
+                    ticket=key,
+                    state="triaging",
+                    scope="",
+                    snapshot="{}",
+                    created=db.now(),
+                )
+            )
+            key = other
+        db.transition(conn, key, "queued", actor, scope=body.scope)
+    app.state.jobs.schedule(key)
+    return Receipt(id=key, state="queued")
+
+
+@app.get("/investigations/{key}")
+def investigation(key: str, actor: User) -> Status:
+    with read() as conn:
+        return status(get(conn, db.runs, key))
+
+
+@app.post("/investigations/{key}/cancel", status_code=202)
+def cancel(key: str, actor: Engineer) -> Receipt:
+    with db.write(engine) as conn:
+        state = get(conn, db.runs, key).state
+        require(state in ("queued", "running"))
+        result = "cancelled" if state == "queued" else "cancelling"
+        db.transition(conn, key, result, actor, terminal=result == "cancelled")
+        if key in app.state.jobs.running:
+            app.state.jobs.running[key].set()
+    return Receipt(id=key, state=result)
+
+
+@app.get("/investigations/{key}/evidence")
+def evidence(key: str, actor: Engineer) -> Evidence:
+    with read() as conn:
+        refs = conn.execute(
+            sa.select(
+                db.artifacts.c.id,
+                db.artifacts.c.digest,
+                sa.func.length(db.artifacts.c.body).label("size"),
+            ).where(db.artifacts.c.run == key)
+        ).mappings()
+        return Evidence(
+            tools=snapshot(conn, key).evidence, artifacts=[Artifact(**item) for item in refs]
+        )
+
+
+@app.get(
+    "/investigations/{key}/artifacts/{artifact}",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def artifact(key: str, artifact: str, actor: Engineer):
+    with read() as conn:
+        item = get(conn, db.artifacts, artifact)
+        if item.run != key or digest(item.body) != item.digest:
+            raise HTTPException(404, "unknown_artifact")
+        return Response(
+            item.body,
+            media_type="image/png",
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+
+@app.get("/investigations/{key}/diff")
+def diff(key: str, actor: Engineer) -> Diff:
+    with read() as conn:
+        return Diff(**get(conn, db.candidates, key))
+
+
+@app.get("/investigations/{key}/tests")
+def tests(key: str, actor: Engineer) -> list[Test]:
+    with read() as conn:
+        get(conn, db.runs, key)
+        items = conn.execute(sa.select(db.results).where(db.results.c.run == key)).mappings()
+        return sorted(
+            [
+                Test(
+                    position=int(item.position),
+                    observation=Invocation.model_validate_json(item.data),
+                )
+                for item in items
+            ],
+            key=lambda t: t.position,
+        )
+
+
+@app.get("/audit")
+def history(actor: Engineer, offset: int = 0) -> list[Audit]:
+    with read() as conn:
+        return [
+            Audit(**item)
+            for item in conn.execute(
+                sa.select(db.audit)
+                .order_by(db.audit.c.created.desc())
+                .limit(200)
+                .offset(max(offset, 0))
+            ).mappings()
+        ]
+
+
+def read_case(case_id):
+    with read() as conn:
+        item = get(conn, db.runs, case_id)
+        return Status(**item)
+
+
+def events(key, cursor=0):
+    def batch():
+        with read() as conn:
+            return conn.execute(
+                sa.select(db.feed)
+                .where(db.feed.c.topic == key, db.feed.c.id > cursor)
+                .order_by(db.feed.c.id)
+                .limit(100)
+            ).all()
 
     async def stream():
-        previous = None
-        case = initial
+        nonlocal cursor
+        idle = 0
         while True:
-            if case.state != previous:
-                yield f"event: state\ndata: {case.model_dump_json()}\n\n"
-                previous = case.state
-            else:
+            entries = await asyncio.to_thread(batch)
+            for item in entries:
+                cursor = item.id
+                body = json.dumps(dict(item._mapping))
+                yield f"id: {cursor}\nevent: {item.kind}\ndata: {body}\n\n"
+                if item.terminal:
+                    return
+            if entries:
+                idle = 0
+                continue
+            await asyncio.sleep(0.25)
+            idle += 1
+            if idle % 40 == 0:
                 yield ": heartbeat\n\n"
-            await asyncio.sleep(2)
-            case = await asyncio.to_thread(read_case, case_id)
 
     return StreamingResponse(
-        stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+def subscribe(target, key, cursor):
+    with read() as conn:
+        get(conn, target, key)
+        if cursor:
+            require(re.fullmatch("[0-9]{1,18}", cursor))
+            entry = get(conn, db.feed, int(cursor))
+            require(entry.topic == key)
+            if entry.terminal:
+                return Response(status_code=204)
+    return events(key, int(cursor or 0))
+
+
+@app.get("/investigations/{key}/events", response_class=StreamingResponse)
+def activity(
+    key: str,
+    last_event_id: Annotated[str | None, Header()] = None,
+    auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None,
+):
+    with read() as conn:
+        get(conn, db.runs, key)
+    identity(auth)
+    return subscribe(db.runs, key, last_event_id)

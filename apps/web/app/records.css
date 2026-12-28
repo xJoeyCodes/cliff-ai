@@ -63,3 +63,54 @@
     grid-area: 1/2;
   }
 }
+.records {
+  overflow-wrap: anywhere;
+}
+.records header h1 {
+  font-size: 26px;
+}
+.records .record span {
+  text-wrap: balance;
+}
+.records .record:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.records .context code {
+  display: block;
+  max-width: 16ch;
+}
+.caseLayout button[role="tab"] {
+  min-height: 40px;
+}
+.caseLayout details[open] svg.lucide-chevron-right {
+  transform: rotate(90deg);
+}
+.caseLayout summary {
+  list-style: none;
+}
+.caseLayout pre {
+  white-space: pre;
+}
+.records .btn.nav {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+.records a:not(.record):hover {
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  .records h1 {
+    font-size: 23px;
+  }
+  .records input[type="search"] {
+    min-width: 0;
+  }
+  .caseLayout button[role="tab"] {
+    font-size: 13px;
+  }
+  .caseLayout [role="tablist"] {
+    gap: 18px;
+  }
+}

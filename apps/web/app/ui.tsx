@@ -96,13 +96,13 @@ export function Toast({ message }: { message: string }) {
   return (
     <div
       role="status"
-      className="fixed bottom-6 left-1/2 z-50 max-w-[95vw] -translate-x-1/2"
+      className="fixed bottom-4 left-1/2 z-50 w-max max-w-[94vw] pointer-events-none -translate-x-1/2"
     >
       {message && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="flex items-center gap-2 rounded-control border bg-surface px-4 py-3 shadow-lg"
+          className="flex items-center gap-2 rounded-control border bg-surface px-4 py-3 shadow-lg font-mono text-xs break-all"
         >
           <CheckCircle2 />
           {message}
@@ -203,10 +203,16 @@ export function Status({ value }: { value: string }) {
     </span>
   );
 }
-export function ReviewControls({ onInspect }: { onInspect: () => void }) {
+export function ReviewControls({
+  expanded,
+  onInspect,
+}: {
+  expanded: boolean;
+  onInspect: () => void;
+}) {
   return (
-    <Button variant="outline" onClick={onInspect}>
-      Inspect exact diff
+    <Button variant="outline" aria-expanded={expanded} onClick={onInspect}>
+      {expanded ? "Hide diff" : "Inspect exact diff"}
     </Button>
   );
 }

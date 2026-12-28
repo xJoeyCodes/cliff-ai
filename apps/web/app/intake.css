@@ -119,3 +119,43 @@
     margin-bottom: 16px;
   }
 }
+.receipt {
+  margin: 18px auto 0;
+  font-size: 13px;
+  color: var(--success);
+}
+.receipt code {
+  font-size: 12px;
+}
+.editor textarea {
+  resize: none;
+  field-sizing: content;
+  max-height: 45vh;
+}
+.privacy svg.lucide {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .privacy {
+    display: block;
+    margin: 17px auto 0;
+    max-width: 325px;
+  }
+  .privacy svg.lucide {
+    display: inline-block;
+    vertical-align: -2px;
+    margin-right: 6px;
+  }
+  .editor .actions button {
+    min-height: 42px;
+  }
+}
+@media (max-width: 350px) {
+  .actions button {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  .actions button svg.lucide {
+    width: 15px;
+  }
+}

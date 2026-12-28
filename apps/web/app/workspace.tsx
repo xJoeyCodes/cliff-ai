@@ -138,7 +138,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
   function notify(value: string) {
     clearTimeout(timer.current);
     toast(value);
-    timer.current = setTimeout(() => toast(""), 5000);
+    timer.current = setTimeout(() => toast(""), 3300);
   }
   function setSession(token: string) {
     session.query.clear();
@@ -149,6 +149,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
       }),
     });
     notify(token ? "Token set for this session" : "Signed out");
+    setDrawer(false);
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -160,8 +161,9 @@ export default function Workspace({ children }: { children: ReactNode }) {
         !document.querySelector("[role=dialog]")
       ) {
         e.preventDefault();
-        router.push("/");
-        document.querySelector("textarea")?.focus();
+        const field = document.querySelector("textarea");
+        if (field) field.focus();
+        else router.push("/");
       }
     }
     window.addEventListener("keydown", shortcut);
@@ -195,6 +197,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
         <Link
           href="/"
           className="nav compose"
+          aria-current={pathname === "/" ? "page" : undefined}
           onClick={() => document.querySelector("textarea")?.focus()}
         >
           <Plus />

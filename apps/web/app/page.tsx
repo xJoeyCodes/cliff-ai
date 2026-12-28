@@ -45,7 +45,9 @@ export default function Intake() {
     onSuccess: (id) => {
       update("");
       notify("Ticket saved · " + id);
-      cache.invalidateQueries({ queryKey: ["tickets"] });
+      cache.invalidateQueries({
+        predicate: (q) => String(q.queryKey[0]).startsWith("tickets"),
+      });
     },
     onError: (failure) => setError(failure.message),
   });
@@ -54,7 +56,10 @@ export default function Intake() {
     setError("");
     requestAnimationFrame(() => {
       field.current?.focus();
-      field.current?.setSelectionRange(23, 23);
+      field.current?.setSelectionRange(
+        guide.indexOf("1. ") + 3,
+        guide.indexOf("1. ") + 3,
+      );
     });
   }
   return (
@@ -63,6 +68,11 @@ export default function Intake() {
         <Ridge />
         <h1>What went wrong?</h1>
         <p className="intro">Create a support ticket for the Mercury team.</p>
+        {submit.isSuccess && !description && (
+          <p className="receipt">
+            Last receipt <code>{submit.data}</code>
+          </p>
+        )}
         <form
           className="editor"
           onSubmit={(event) => {

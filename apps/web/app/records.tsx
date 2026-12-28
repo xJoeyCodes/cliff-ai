@@ -262,7 +262,7 @@ function Queue({
       ) : (
         <Notice title={search ? "No matches" : "No " + area + " on this page"}>
           {!data.length ? (
-            <Link href="/" className="text-accent">
+            <Link href="/" className="text-accent hover:underline">
               New ticket
             </Link>
           ) : search ? (
@@ -316,13 +316,15 @@ function ReviewView({ id }: { id: string }) {
   const [expanded, expand] = useState(false);
   return (
     <Result query={review}>
-      {({ report, change, verified, stage }) => (
+      {({ report, change, verified }) => (
         <div className="min-w-0">
-          <Status value={stage} />
           <Section title="Proposed cause">
             {report.proposed_causes.map((finding, i) => (
               <p key={i}>
-                {finding.cause} <code>{finding.path}</code>
+                {finding.cause}{" "}
+                <code className="inline-block rounded bg-surface px-1.5 font-mono text-[13px]">
+                  {finding.path}
+                </code>
               </p>
             ))}
           </Section>
@@ -334,12 +336,15 @@ function ReviewView({ id }: { id: string }) {
               </div>
             ))}
             <div className="justify-self-start">
-              <ReviewControls onInspect={() => expand(!expanded)} />
+              <ReviewControls
+                expanded={expanded}
+                onInspect={() => expand(!expanded)}
+              />
             </div>
             {expanded && <Code>{change.diff}</Code>}
           </Section>
-          <Section title="Review binding">
-            <p>{verified ? "Evidence verified" : "Verification unavailable"}</p>
+          <Section title="Validated change">
+            <p>{verified ? "Evidence verified" : "Review checks incomplete"}</p>
             <Code>
               {JSON.stringify(
                 {
@@ -383,51 +388,108 @@ function Observations({ id }: { id: string }) {
     </Result>
   );
 }
+function Checks({ id }: { id: string }) {
+  const results = useRecord<
+    { position: number; observation: Evidence["tools"][number] }[]
+  >("investigations/" + id + "/tests");
+  return (
+    <Result query={results}>
+      {(rows) =>
+        rows.length ? (
+          rows.map(({ position, observation }) => (
+            <Section
+              title={observation.operation.replaceAll("_", " ")}
+              key={position}
+            >
+              <Status value={observation.classification} />
+              <Code>{observation.output}</Code>
+            </Section>
+          ))
+        ) : (
+          <Notice title="No tests recorded" />
+        )
+      }
+    </Result>
+  );
+}
+
+function Report({ item, review }: { item: Run; review: boolean }) {
+  const source = useRecord<Ticket>("tickets/" + item.ticket);
+  return (
+    <div className="caseLayout">
+      <div className="min-w-0">
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <Status value={item.state} />
+          {item.simulated && (
+            <span className="text-[13px] font-medium text-[var(--warning)]">
+              Simulated execution
+            </span>
+          )}
+        </div>
+        <Sections
+          items={{
+            Overview: (
+              <>
+                <Section title="Original ticket">
+                  <Result query={source}>
+                    {(ticket) => (
+                      <p className="whitespace-pre-wrap text-[15px]">
+                        {ticket.description}
+                      </p>
+                    )}
+                  </Result>
+                  <Link
+                    className="justify-self-start text-[13px] text-accent"
+                    href={"/inbox/" + item.ticket}
+                  >
+                    View ticket history
+                  </Link>
+                </Section>
+                {item.stage && item.stage !== item.state && !review && (
+                  <Section title="Last recorded stage">
+                    {item.stage.replaceAll("_", " ")}
+                  </Section>
+                )}
+                {item.reason && (
+                  <Section title="Reason">
+                    {item.reason.replaceAll("_", " ")}
+                  </Section>
+                )}
+                {(review || item.state === "awaiting_engineer_review") && (
+                  <ReviewView id={item.id} />
+                )}
+              </>
+            ),
+            Evidence: <Observations id={item.id} />,
+            Tests: <Checks id={item.id} />,
+          }}
+        />
+      </div>
+      <aside className="context">
+        <h2>Context</h2>
+        <div>
+          <span className="text-[13px] text-muted">Scope</span>
+          <p className="capitalize">{item.scope || "Unassigned"}</p>
+        </div>
+        <div>
+          <span className="text-[13px] text-muted">Created</span>
+          <div>{date(item.created)}</div>
+        </div>
+        <div>
+          <span className="text-[13px] text-muted">Investigation ID</span>
+          <div>
+            <code>{item.id}</code>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}
 function Investigation({ id, review }: { id: string; review: boolean }) {
   const run = useRecord<Run>("investigations/" + id, true);
   return (
     <Result query={run}>
-      {(item) => (
-        <div className="caseLayout">
-          <div className="min-w-0">
-            <Sections
-              items={{
-                Overview: (
-                  <>
-                    <Status value={item.state} />
-                    {item.simulated && <p>Simulated execution</p>}
-                    <Section title="Investigation">
-                      <code>{item.id}</code>
-                      <p>{item.stage?.replaceAll("_", " ")}</p>
-                      {item.reason && (
-                        <p className="text-muted">
-                          {item.reason.replaceAll("_", " ")}
-                        </p>
-                      )}
-                      <Link
-                        className="text-accent"
-                        href={"/inbox/" + item.ticket}
-                      >
-                        View original ticket
-                      </Link>
-                    </Section>
-                    {(review || item.state === "awaiting_engineer_review") && (
-                      <ReviewView id={id} />
-                    )}
-                  </>
-                ),
-                Evidence: <Observations id={id} />,
-              }}
-            />
-          </div>
-          <aside className="context">
-            <h2>Context</h2>
-            <p>{item.scope || "Unassigned"}</p>
-            {date(item.created)}
-            <code>{item.ticket}</code>
-          </aside>
-        </div>
-      )}
+      {(item) => <Report item={item} review={review} />}
     </Result>
   );
 }
@@ -450,7 +512,7 @@ function Releases({ id }: { id?: string }) {
               <Code>{JSON.stringify(item, null, 2)}</Code>
               <Link
                 href={"/investigations/" + item.run}
-                className="text-accent"
+                className="text-accent hover:underline"
               >
                 View investigation
               </Link>

@@ -285,3 +285,87 @@ def test_untrusted_result(client, monkeypatch):
         ).status_code
         == 409
     )
+
+
+def test_restart_and_images(monkeypatch):
+    from apps.api import store as db
+    from sandbox.policy import digest
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    monkeypatch.setenv("CLIFF_ENGINEER_TOKEN", ENGINEER["Authorization"][7:])
+    with TemporaryDirectory(dir=".") as folder:
+        url = "sqlite:///" + (Path(folder) / "controller.db").absolute().as_posix()
+        monkeypatch.setattr(main, "engine", sa.create_engine(url))
+        with TestClient(main.app) as first:
+            path, change = candidate(first, monkeypatch)
+            key = path.split("/")[-1]
+            other = intake(first)
+            data = b"\x89PNG\r\n\x1a\nfixture"
+            image = db.uid()
+            with db.write(main.engine) as conn:
+                conn.execute(
+                    db.artifacts.insert().values(id=image, run=key, digest=digest(data), body=data)
+                )
+                db.transition(conn, other, "running")
+        with TestClient(main.app) as second:
+            assert second.get(path + "/diff", headers=ENGINEER).json()["proof"] == change["proof"]
+            assert second.get(path + "/artifacts/" + image, headers=ENGINEER).content == data
+            assert (
+                second.get(
+                    "/investigations/" + other + "/artifacts/" + image, headers=ENGINEER
+                ).status_code
+                == 404
+            )
+            assert (
+                second.get("/investigations/" + other, headers=ENGINEER).json()["state"]
+                == "interrupted"
+            )
+            assert second.get("/tickets/" + key, headers=ENGINEER).status_code == 200
+            assert second.get(path + "/review", headers=ENGINEER).json()["verified"] is False
+
+
+def test_live_tail(client):
+    from apps.api import store as db
+
+    key = intake(client)
+
+    async def listen():
+        stream = main.events(key).body_iterator
+        first = await anext(stream)
+        new = asyncio.create_task(anext(stream))
+        await asyncio.sleep(0.05)
+        assert not new.done()
+        with db.write(main.engine) as conn:
+            db.transition(conn, key, "interrupted", terminal=True)
+        second = await asyncio.wait_for(new, 3)
+        assert int(second.splitlines()[0][4:]) > int(first.splitlines()[0][4:])
+        assert "interrupted" in second
+        with pytest.raises(StopAsyncIteration):
+            await anext(stream)
+
+    asyncio.run(listen())
+
+
+def test_restart_prevents_implicit_release(client, monkeypatch):
+    from apps.api import store as db, mercury, review
+
+    path, change = candidate(client, monkeypatch)
+    approve(client, path, change)
+    old = main.app.state.live
+    key = path.split("/")[-1]
+    rid = mercury.claim(main.engine, old, key, review.Binding(**change), "engineer")
+    db.migrate(main.engine)
+    assert client.get("/releases/" + rid, headers=ENGINEER).json()["state"] == "interrupted"
+    assert client.get(path, headers=ENGINEER).json()["state"] == "release_interrupted"
+    assert client.post(path + "/releases", headers=ENGINEER, json=change).status_code == 409
+    assert old.revision != change["revision"]
+
+
+def test_openapi(client):
+    paths = client.get("/openapi.json").json()["paths"]
+    assert (
+        "text/event-stream" in paths["/releases/{key}/events"]["get"]["responses"]["200"]["content"]
+    )
+    assert paths["/investigations/{key}/releases"]["post"]["security"]
+    assert client.get("/audit", headers=SUPPORT).status_code == 403

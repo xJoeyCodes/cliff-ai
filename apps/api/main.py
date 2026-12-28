@@ -1,5 +1,6 @@
-from apps.api import review
+from apps.api import review, mercury
 from apps.api.execution import canonical
+from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import hmac
 import json
@@ -33,10 +34,14 @@ engine = sa.create_engine(
 async def lifespan(app):
     db.migrate(engine)
     app.state.jobs = Jobs(engine)
+    app.state.live = mercury.Live(engine)
+    app.state.releaser = ThreadPoolExecutor(max_workers=1, thread_name_prefix="release")
     try:
         yield
     finally:
         await asyncio.to_thread(app.state.jobs.close)
+        await asyncio.to_thread(app.state.releaser.shutdown)
+        app.state.live.close()
         engine.dispose()
 
 
@@ -500,3 +505,47 @@ def decide(key: str, body: review.Decision, actor: Engineer) -> Record:
         conn.execute(db.candidates.update().where(db.candidates.c.id == key).values(status=outcome))
         db.transition(conn, key, outcome, actor, terminal=True)
         return record
+
+
+class ReleaseInfo(BaseModel):
+    id: str
+    run: str
+    state: str
+    actor: str
+    previous: str
+    candidate: str
+    created: str
+    detail: str
+
+
+@app.post("/investigations/{key}/releases", status_code=202)
+def release(key: str, body: review.Binding, actor: Engineer) -> Receipt:
+    with read() as conn:
+        get(conn, db.runs, key)
+    rid = mercury.claim(engine, app.state.live, key, body, actor)
+    app.state.releaser.submit(mercury.promote, engine, app.state.live, rid, body)
+    return Receipt(id=rid, state="releasing")
+
+
+@app.get("/releases")
+def releases(actor: Engineer) -> list[ReleaseInfo]:
+    with read() as conn:
+        return [
+            ReleaseInfo(**row)
+            for row in conn.execute(
+                sa.select(db.releases).order_by(db.releases.c.created.desc())
+            ).mappings()
+        ]
+
+
+@app.get("/releases/{key}")
+def release_info(key: str, actor: Engineer) -> ReleaseInfo:
+    with read() as conn:
+        return ReleaseInfo(**get(conn, db.releases, key))
+
+
+@app.get("/releases/{key}/events", response_class=StreamingResponse)
+def release_events(
+    key: str, actor: Engineer, last_event_id: Annotated[str | None, Header()] = None
+):
+    return subscribe(db.releases, key, last_event_id)

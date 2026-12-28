@@ -54,32 +54,36 @@ def browser(actions):
 
 def probe(data):
     with httpx.Client(base_url=ORIGIN, trust_env=False, timeout=2) as client:
-        if "route" in data:
-            response = client.request(data["method"], data["route"])
-            return {"status": response.status_code, "body": response.text[:4096]}
-        client.post("/reset").raise_for_status()
-        if "actions" in data:
-            return browser(data["actions"])
-        if data["spec"] == "studio_checkout":
-            client.post("/cart/Field%20notebook").raise_for_status()
-            response = client.post("/checkout/studio")
-            return {
-                "status": response.status_code,
-                "result": response.json(),
-                "orders": client.get("/shop").json()["orders"],
-            }
-        if data["spec"] == "compact_reload":
-            response = client.put("/preferences", json={"compact": True})
-            return {
-                "status": response.status_code,
-                "saved": response.json(),
-                "compact": client.get("/shop").json()["compact"],
-            }
-        response = client.get("/shop?maximum=12")
+        return observe(data, client)
+
+
+def observe(data, client):
+    if "route" in data:
+        response = client.request(data["method"], data["route"])
+        return {"status": response.status_code, "body": response.text[:4096]}
+    client.post("/reset").raise_for_status()
+    if "actions" in data:
+        return browser(data["actions"])
+    if data["spec"] == "studio_checkout":
+        client.post("/cart/Field%20notebook").raise_for_status()
+        response = client.post("/checkout/studio")
         return {
             "status": response.status_code,
-            "names": [p["name"] for p in response.json()["products"]],
+            "result": response.json(),
+            "orders": client.get("/shop").json()["orders"],
         }
+    if data["spec"] == "compact_reload":
+        response = client.put("/preferences", json={"compact": True})
+        return {
+            "status": response.status_code,
+            "saved": response.json(),
+            "compact": client.get("/shop").json()["compact"],
+        }
+    response = client.get("/shop?maximum=12")
+    return {
+        "status": response.status_code,
+        "names": [p["name"] for p in response.json()["products"]],
+    }
 
 
 def main():

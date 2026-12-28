@@ -148,3 +148,66 @@
     font-size: 16px;
   }
 }
+
+.patch {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.patch summary {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  padding: 8px 0;
+}
+.codeScroll,
+.patch pre {
+  max-height: 480px;
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.patch pre {
+  padding: 16px;
+}
+.codeScroll table {
+  width: 100%;
+  font:
+    13px/1.8 var(--font-geist-mono),
+    monospace;
+  border-collapse: collapse;
+}
+.codeScroll :is(td, th) {
+  padding: 3px 10px;
+  white-space: pre;
+  text-align: left;
+  vertical-align: top;
+}
+.codeScroll th {
+  background: var(--sidebar);
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.codeScroll td:nth-child(-n + 2) {
+  width: 35px;
+  text-align: right;
+  color: var(--muted-foreground);
+  user-select: none;
+  border-right: 1px solid var(--border);
+}
+.codeScroll .remove {
+  background: color-mix(in srgb, var(--failure) 8%, var(--card));
+}
+.codeScroll .add {
+  background: color-mix(in srgb, var(--success) 8%, var(--card));
+}
+.codeScroll .header {
+  color: var(--muted-foreground);
+}
+.codeScroll .literal {
+  color: var(--success);
+}
+.codeScroll .keyword {
+  color: var(--primary);
+  font-weight: 600;
+}

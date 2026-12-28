@@ -58,8 +58,12 @@ export const assessment = z.object({
     }),
   ),
   proposed_edits: z.array(z.object({ summary: s, risk: s })),
-  observations: z.array(z.object({ id: n, tool: s })).optional(),
-  validation: z.array(z.object({ id: n, tool: s })).optional(),
+  observations: z
+    .array(z.object({ id: n, tool: s, result: s.optional() }))
+    .optional(),
+  validation: z
+    .array(z.object({ id: n, tool: s, result: s.optional() }))
+    .optional(),
 });
 export const review = z.object({
   stage: s,

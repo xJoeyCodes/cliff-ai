@@ -13,17 +13,17 @@ import {
   Code,
   Status,
   Sections,
-  Output,
 } from "./ui";
 import "./records.css";
+import { Observations, Checks, Findings } from "./observations";
+import { Patch } from "./patch";
+import { useActor } from "./client";
 
 import {
   useData as useRecord,
   ticket as ticketSchema,
   run as runSchema,
   review as reviewSchema,
-  evidence as evidenceSchema,
-  tests as testsSchema,
   release as releaseSchema,
   type Run,
   pretty,
@@ -297,7 +297,7 @@ function ReviewView({ id }: { id: string }) {
                 onInspect={() => expand(!expanded)}
               />
             </div>
-            {expanded && <Code>{change.diff}</Code>}
+            {expanded && <Patch diff={change.diff} />}
           </Section>
           <Section title="Change identity">
             <p>{verified ? "Evidence verified" : "Review checks incomplete"}</p>
@@ -325,54 +325,8 @@ function ReviewView({ id }: { id: string }) {
     </Result>
   );
 }
-function Observations({ id }: { id: string }) {
-  const evidence = useRecord(
-    "investigations/" + id + "/evidence",
-    evidenceSchema,
-    true,
-    true,
-  );
-  return (
-    <Result query={evidence}>
-      {(data) =>
-        data.tools.length ? (
-          data.tools.map((event, i) => (
-            <div className="border-b py-2" key={i}>
-              <Status value={event.classification} />
-              <Output title={event.operation}>{event.output}</Output>
-            </div>
-          ))
-        ) : (
-          <Notice title="No tools recorded" />
-        )
-      }
-    </Result>
-  );
-}
-function Checks({ id }: { id: string }) {
-  const results = useRecord("investigations/" + id + "/tests", testsSchema);
-  return (
-    <Result query={results}>
-      {(rows) =>
-        rows.length ? (
-          rows.map(({ position, observation }) => (
-            <Section
-              title={observation.operation.replaceAll("_", " ")}
-              key={position}
-            >
-              <Status value={observation.classification} />
-              <Code>{observation.output}</Code>
-            </Section>
-          ))
-        ) : (
-          <Notice title="No tests recorded" />
-        )
-      }
-    </Result>
-  );
-}
-
 function Report({ item, review }: { item: Run; review: boolean }) {
+  const actor = useActor();
   const source = useRecord("tickets/" + item.ticket, ticketSchema);
   return (
     <div className="caseLayout">
@@ -419,13 +373,32 @@ function Report({ item, review }: { item: Run; review: boolean }) {
                     {item.reason.replaceAll("_", " ")}
                   </Section>
                 )}
-                {(review || item.state === "awaiting_engineer_review") && (
+                {actor.data?.capability === "engineer" &&
+                (review ||
+                  item.state === pending ||
+                  [
+                    "approved",
+                    "rejected",
+                    "invalidated",
+                    "releasing",
+                    "verified",
+                    "rolled_back",
+                    "release_failed",
+                    "recovery_failed",
+                  ].includes(item.state)) ? (
                   <ReviewView id={item.id} />
+                ) : (
+                  actor.data?.capability === "engineer" &&
+                  item.scope && <Findings id={item.id} />
                 )}
               </>
             ),
-            Evidence: <Observations id={item.id} />,
-            Tests: <Checks id={item.id} />,
+            ...(actor.data?.capability === "engineer"
+              ? {
+                  Evidence: <Observations id={item.id} />,
+                  Tests: <Checks id={item.id} />,
+                }
+              : {}),
           }}
         />
       </div>

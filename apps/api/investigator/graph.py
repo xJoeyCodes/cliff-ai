@@ -200,6 +200,8 @@ class Engine:
         for index in reversed(range(len(c.evidence))):
             item = c.evidence[index]
             snippet = item.output[:10000]
+            if item.operation == "read_file" and item.exit_code == 0:
+                snippet = json.loads(item.output)[:10000]
             if size + len(snippet) > 24000:
                 continue
             size += len(snippet)
@@ -216,14 +218,14 @@ class Engine:
         self.check()
         if value.get("operation") not in names:
             raise Blocked("policy_denied")
-        return json.loads(clean(json.dumps(value, ensure_ascii=False)))
+        return {k: clean(v) if isinstance(v, str) else v for k, v in value.items()}
 
     async def tool(self, **args):
         self.check()
         c = self.case
         call = Call(**args)
         op = call.operation
-        if c.usage.calls >= self.limits.calls:
+        if c.usage.calls >= min(self.limits.calls, 64):
             raise Blocked("tool_budget")
         c.usage.calls += 1
         testing = op in ("register_regression_test", "run_regression_test", "run_existing_tests")
@@ -236,7 +238,19 @@ class Engine:
         for key in record.artifacts:
             if hasattr(self.sink, "artifact"):
                 self.sink.artifact(key, self.box.artifacts[key])
-        record = record.model_copy(update={"output": clean(record.output)})
+        if record.exit_code < 2:
+            # Redact string values before re-encoding so escapes cannot invalidate JSON.
+            def sanitize(value):
+                if isinstance(value, dict):
+                    return {clean(key): sanitize(item) for key, item in value.items()}
+                if isinstance(value, list):
+                    return [sanitize(item) for item in value]
+                return clean(value) if isinstance(value, str) else value
+
+            output = json.dumps(sanitize(json.loads(record.output)))
+        else:
+            output = record.classification
+        record = record.model_copy(update={"output": output})
         ref = len(c.evidence)
         c.inputs.append({key: clean(value) for key, value in args.items() if key != "patch"})
         c.evidence.append(record)
@@ -246,6 +260,8 @@ class Engine:
             self.emit("test_completed", record.classification, ref)
         self.check()
         if record.exit_code >= 2:
+            if record.classification == "invalid":
+                raise Blocked("invalid")
             raise Blocked(record.classification)
         return ref
 
@@ -265,6 +281,7 @@ class Engine:
         if self.box:
             await asyncio.to_thread(self.box.cancel)
             self.box = None
+        c.frozen = None
         c.stage = "initializing"
         c.usage.attempts += 1
         opening = asyncio.create_task(asyncio.to_thread(self.factory, c.scope))
@@ -321,7 +338,7 @@ class Engine:
                 continue
             finding = Finding(**value)
             if (
-                finding.source >= len(c.inputs)
+                not 0 <= finding.source < len(c.inputs)
                 or c.evidence[finding.source].investigation_id != self.box.id
                 or c.inputs[finding.source] != {"operation": "read_file", "path": finding.path}
                 or finding.observation != c.reproduction[-1]
@@ -346,7 +363,7 @@ class Engine:
         self.emit("patch_generated", "single line proposal")
         source = json.loads(c.evidence[finding.source].output)
         if (
-            finding.path.endswith(".py") is False
+            not finding.path.endswith(".py")
             or edit.old not in source.splitlines()
             or source.splitlines().count(edit.old) != 1
             or "\n" in edit.new
@@ -393,6 +410,8 @@ class Engine:
             record = c.evidence[ref]
             if record.candidate != c.candidate:
                 raise Blocked("candidate_mismatch")
+            if op == "run_existing_tests" and not record.output.strip().strip('"'):
+                raise Blocked("empty_test_output")
             if record.exit_code or record.classification != "ok":
                 return self.retry()
             if op == "run_regression_test":
@@ -453,7 +472,7 @@ class Engine:
             scope=self.scope,
             simulated=not isinstance(self.provider, Gemini) or self.factory is not SandboxManager,
         )
-        self.emit("investigation_started", c.model)
+        self.emit("investigation_started", clean(c.model))
         task = asyncio.create_task(self.graph.ainvoke({"case": c}, {"recursion_limit": 64}))
         stop = asyncio.create_task(self.cancelled.wait())
         try:

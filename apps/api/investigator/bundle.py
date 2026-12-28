@@ -25,7 +25,11 @@ def summary(case: Case):
 
     return {
         "investigation": case.id,
-        "execution": "simulation" if case.simulated else "live",
+        "execution": "blocked"
+        if case.failure == "missing_configuration"
+        else "simulation"
+        if case.simulated
+        else "live",
         "provider": case.model,
         "description": case.ticket.description,
         "triage": case.intake,

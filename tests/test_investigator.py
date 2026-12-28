@@ -137,3 +137,33 @@ def test_tool_cap():
     case = execute(*scenario(), limits=Limits(calls=1))
     assert case.failure == "tool_budget"
     assert case.usage.calls == 1
+
+
+def test_failed_then_fresh_attempt():
+    second = scenario()[1:]
+    second[2].update(source=12, observation=9)
+    case = execute(*scenario("other"), *second, limits=Limits(attempts=2))
+    assert case.usage.attempts == 2
+    assert case.stage == "awaiting_engineer_review", case.failure
+    assert [case.evidence[i].exit_code for i in case.validation] == [1, 0, 0]
+
+
+def test_invalid_evidence_reference():
+    script = scenario()
+    script[3]["source"] = 0
+    assert execute(*script).failure == "unsupported_claim"
+
+
+def test_timeout_and_live_cancel():
+    class Slow(Script):
+        async def request(self, *args):
+            await asyncio.sleep(5)
+
+    async def attempt(cancel):
+        engine = Engine(Slow(), "delivery", Limits(seconds=1), Fixture)
+        if cancel:
+            asyncio.get_running_loop().call_later(0.05, engine.cancel)
+        return await engine.run(Ticket(description="test"))
+
+    assert asyncio.run(attempt(True)).failure == "cancelled"
+    assert asyncio.run(attempt(False)).failure == "deadline"

@@ -1,0 +1,22 @@
+[
+  {
+    "ticket": "I added a Field notebook and picked studio (2000). Checkout keeps asking me for a valid postal code. Depot works.",
+    "outcome": "investigate"
+  },
+  {
+    "ticket": "I see the $12 Field notebook until I set my maximum to $12. It comes back at $13.",
+    "outcome": "investigate"
+  },
+  {
+    "ticket": "Compact view says Saved and looks right until I refresh. Then it goes back to roomy.",
+    "outcome": "investigate"
+  },
+  {
+    "ticket": "The shop broke yesterday. Please fix.",
+    "outcome": "needs_more_information"
+  },
+  {
+    "ticket": "I pressed checkout with an empty bag to reserve a delivery slot and it refused.",
+    "outcome": "not_a_software_defect"
+  }
+]

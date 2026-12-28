@@ -211,3 +211,50 @@
   color: var(--primary);
   font-weight: 600;
 }
+
+.confirmChange {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.confirmChange dl {
+  font-size: 12px;
+  background: var(--sidebar);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.confirmChange dt {
+  font-weight: 550;
+  text-transform: capitalize;
+}
+.confirmChange code {
+  font-size: 11px;
+  word-break: break-all;
+}
+.confirmChange textarea {
+  min-height: 78px;
+  max-height: 155px;
+  border: 1px solid var(--border);
+  margin-top: 6px;
+}
+.confirmChange [role="alert"],
+.records [role="alert"] {
+  color: var(--failure);
+}
+.records [role="tablist"] {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  max-width: 100%;
+  display: flex;
+}
+.records button[role="tab"] {
+  white-space: nowrap;
+}
+.records :where(aside, article, section) {
+  min-width: 0;
+}
+.records code {
+  overflow-wrap: anywhere;
+}

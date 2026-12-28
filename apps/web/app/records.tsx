@@ -10,11 +10,12 @@ import {
   Loading,
   ReviewControls,
   Section,
-  Code,
   Status,
   Sections,
 } from "./ui";
 import "./records.css";
+import { Decisions } from "./decisions";
+import { History } from "./releases";
 import { Observations, Checks, Findings } from "./observations";
 import { Patch } from "./patch";
 import { useActor } from "./client";
@@ -24,7 +25,6 @@ import {
   ticket as ticketSchema,
   run as runSchema,
   review as reviewSchema,
-  release as releaseSchema,
   type Run,
   pretty,
   explain,
@@ -268,60 +268,72 @@ function TicketView({ id }: { id: string }) {
   );
 }
 function ReviewView({ id }: { id: string }) {
-  const review = useRecord("investigations/" + id + "/review", reviewSchema);
+  const review = useRecord(
+    "investigations/" + id + "/review",
+    reviewSchema,
+    true,
+    true,
+  );
   const [expanded, expand] = useState(false);
+  const [seen, inspect] = useState("");
   return (
     <Result query={review}>
-      {({ report, change, verified }) => (
-        <div className="min-w-0">
-          <Section title="Proposed cause">
-            {report.proposed_causes.map((finding, i) => (
-              <p key={i}>
-                {finding.cause}{" "}
-                <code className="inline-block rounded bg-surface px-1.5 font-mono text-[13px]">
-                  {finding.path}
-                </code>
-              </p>
-            ))}
-          </Section>
-          <Section title="Proposed repair">
-            {report.proposed_edits.map((edit, i) => (
-              <div key={i}>
-                <p>{edit.summary}</p>
-                <p className="mt-2 text-muted">Risk · {edit.risk}</p>
-              </div>
-            ))}
-            <div className="justify-self-start">
-              <ReviewControls
-                expanded={expanded}
-                onInspect={() => expand(!expanded)}
-              />
-            </div>
-            {expanded && <Patch diff={change.diff} />}
-          </Section>
-          <Section title="Change identity">
-            <p>{verified ? "Evidence verified" : "Review checks incomplete"}</p>
-            <dl className="grid min-w-0 gap-4">
-              {Object.entries({
-                Baseline: change.baseline,
-                Candidate: change.revision,
-                "Patch digest": change.digest,
-                "Evidence proof": change.proof,
-              }).map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted text-[13px]">{label}</dt>
-                  <dd className="mt-1 break-all font-mono text-[13px]">
-                    {value || "Unavailable"}
-                  </dd>
+      {(value) => {
+        const { report, change, verified } = value;
+        return (
+          <div className="min-w-0">
+            <Section title="Proposed cause">
+              {report.proposed_causes.map((finding, i) => (
+                <p key={i}>
+                  {finding.cause}{" "}
+                  <code className="inline-block rounded bg-surface px-1.5 font-mono text-[13px]">
+                    {finding.path}
+                  </code>
+                </p>
+              ))}
+            </Section>
+            <Section title="Proposed repair">
+              {report.proposed_edits.map((edit, i) => (
+                <div key={i}>
+                  <p>{edit.summary}</p>
+                  <p className="mt-2 text-muted">Risk · {edit.risk}</p>
                 </div>
               ))}
-            </dl>
-            <p className="text-muted">
-              Engineer decisions are available in the operator API.
-            </p>
-          </Section>
-        </div>
-      )}
+              <div className="justify-self-start">
+                <ReviewControls
+                  expanded={expanded}
+                  onInspect={() => {
+                    inspect(change.proof);
+                    expand(!expanded);
+                  }}
+                />
+              </div>
+              {expanded && <Patch diff={change.diff} />}
+            </Section>
+            <Section title="Change identity">
+              <p>
+                {verified ? "Evidence verified" : "Review checks incomplete"}
+              </p>
+              <dl className="grid min-w-0 gap-4">
+                {Object.entries({
+                  Baseline: change.baseline,
+                  Candidate: change.revision,
+                  "Patch digest": change.digest,
+                  "Evidence proof": change.proof,
+                }).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-muted text-[13px]">{label}</dt>
+                    <dd className="mt-1 break-all font-mono text-[13px]">
+                      {value || "Unavailable"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+            <Decisions id={id} value={value} inspected={seen} />
+          </div>
+        );
+      }}
     </Result>
   );
 }
@@ -437,43 +449,6 @@ function Investigation({ id, review }: { id: string; review: boolean }) {
     </Result>
   );
 }
-function Releases({ id }: { id?: string }) {
-  const releases = useRecord("releases", z.array(releaseSchema), true, true);
-  return (
-    <Result query={releases}>
-      {(list) => {
-        const rows = list.filter((item) => !id || item.id === id);
-        if (!rows.length)
-          return (
-            <Notice
-              title={id ? "Release unavailable" : "No releases recorded"}
-            />
-          );
-        return rows.map((item) =>
-          id ? (
-            <Section title="Release record" key={item.id}>
-              <Status value={item.state} />
-              <Code>{JSON.stringify(item, null, 2)}</Code>
-              <Link
-                href={"/investigations/" + item.run}
-                className="text-accent hover:underline"
-              >
-                View investigation
-              </Link>
-            </Section>
-          ) : (
-            <Row
-              key={item.id}
-              path={"/releases/" + item.id}
-              {...item}
-              label={"Mercury · " + item.candidate.slice(0, 10)}
-            />
-          ),
-        );
-      }}
-    </Result>
-  );
-}
 export function Records({ area, id }: { area: string; id?: string }) {
   const { token } = useSession();
   const cache = useQueryClient();
@@ -519,7 +494,7 @@ export function Records({ area, id }: { area: string; id?: string }) {
           <Account />
         </Notice>
       ) : area === "releases" ? (
-        <Releases id={id} />
+        <History id={id} />
       ) : !id ? (
         <List area={area} />
       ) : area === "inbox" ? (

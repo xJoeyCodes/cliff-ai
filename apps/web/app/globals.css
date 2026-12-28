@@ -51,8 +51,10 @@ body {
     14px/1.55 var(--font-geist-sans),
     sans-serif;
 }
-* {
-  border-color: var(--border);
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 button,
 a,
@@ -168,5 +170,27 @@ textarea {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.btn.outline:not(:focus-visible) {
+  outline: none;
+}
+[role="tab"] {
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+[role="tab"][data-state="active"] {
+  border-color: var(--primary);
+  font-weight: 500;
+}
+[role="tablist"] {
+  border-bottom: 1px solid var(--border);
+}
+@media (pointer: coarse) {
+  .btn,
+  .nav,
+  summary {
+    min-height: 44px;
   }
 }

@@ -163,7 +163,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
         e.preventDefault();
         const field = document.querySelector("textarea");
         if (field) field.focus();
-        else router.push("/");
+        else router.push("/#description");
       }
     }
     window.addEventListener("keydown", shortcut);

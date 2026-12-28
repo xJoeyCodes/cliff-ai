@@ -92,6 +92,7 @@ export default function Intake() {
           <textarea
             aria-label="What went wrong?"
             ref={field}
+            id="description"
             name="description"
             value={description}
             onChange={(e) => {
@@ -101,7 +102,8 @@ export default function Intake() {
             maxLength={8000}
             disabled={submit.isPending}
             placeholder="Describe the issue, what you expected, and what happened instead…"
-            aria-describedby="privacy"
+            aria-invalid={!!error}
+            aria-describedby={error ? "privacy intake-error" : "privacy"}
           />
           <div className="actions">
             {!description || description === guide ? (
@@ -134,7 +136,11 @@ export default function Intake() {
           </div>
         </form>
         {error && (
-          <p role="alert" className="mt-3 text-[var(--failure)]">
+          <p
+            role="alert"
+            id="intake-error"
+            className="mt-3 text-[var(--failure)]"
+          >
             {error}
           </p>
         )}

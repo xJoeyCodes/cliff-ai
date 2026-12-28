@@ -343,20 +343,23 @@ function ReviewView({ id }: { id: string }) {
             </div>
             {expanded && <Code>{change.diff}</Code>}
           </Section>
-          <Section title="Validated change">
+          <Section title="Change identity">
             <p>{verified ? "Evidence verified" : "Review checks incomplete"}</p>
-            <Code>
-              {JSON.stringify(
-                {
-                  baseline: change.baseline,
-                  revision: change.revision,
-                  digest: change.digest,
-                  proof: change.proof,
-                },
-                null,
-                2,
-              )}
-            </Code>
+            <dl className="grid min-w-0 gap-4">
+              {Object.entries({
+                Baseline: change.baseline,
+                Candidate: change.revision,
+                "Patch digest": change.digest,
+                "Evidence proof": change.proof,
+              }).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted text-[13px]">{label}</dt>
+                  <dd className="mt-1 break-all font-mono text-[13px]">
+                    {value || "Unavailable"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
             <p className="text-muted">
               Engineer decisions are available in the operator API.
             </p>

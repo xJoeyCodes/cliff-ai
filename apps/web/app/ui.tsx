@@ -76,7 +76,7 @@ export function Sections({ items }: { items: Record<string, ReactNode> }) {
       >
         {names.map((name) => (
           <Tabs.Trigger
-            className="border-b-2 border-transparent pb-3 text-muted data-[state=active]:border-accent data-[state=active]:text-accent"
+            className="pb-3 text-muted data-[state=active]:text-accent"
             key={name}
             value={name}
           >

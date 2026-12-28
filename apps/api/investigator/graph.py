@@ -216,7 +216,7 @@ class Engine:
         self.check()
         if value.get("operation") not in names:
             raise Blocked("policy_denied")
-        return value
+        return json.loads(clean(json.dumps(value, ensure_ascii=False)))
 
     async def tool(self, **args):
         self.check()
@@ -233,6 +233,9 @@ class Engine:
         record = await asyncio.to_thread(self.box.invoke, **args)
         if record.investigation_id != self.box.id or record.operation != op:
             raise Blocked("provenance")
+        for key in record.artifacts:
+            if hasattr(self.sink, "artifact"):
+                self.sink.artifact(key, self.box.artifacts[key])
         record = record.model_copy(update={"output": clean(record.output)})
         ref = len(c.evidence)
         c.inputs.append({key: clean(value) for key, value in args.items() if key != "patch"})
@@ -261,9 +264,16 @@ class Engine:
         c = self.case
         if self.box:
             await asyncio.to_thread(self.box.cancel)
+            self.box = None
         c.stage = "initializing"
         c.usage.attempts += 1
-        self.box = await asyncio.to_thread(self.factory, c.scope)
+        opening = asyncio.create_task(asyncio.to_thread(self.factory, c.scope))
+        try:
+            self.box = await asyncio.shield(opening)
+        except asyncio.CancelledError:
+            # Docker startup in a worker thread cannot be interrupted by task cancellation.
+            self.box = await opening
+            raise
         c.sandbox_ids.append(self.box.id)
         c.stage = "reproducing"
         await self.tool(operation="inspect_application_route", route="/shop")
@@ -312,6 +322,7 @@ class Engine:
             finding = Finding(**value)
             if (
                 finding.source >= len(c.inputs)
+                or c.evidence[finding.source].investigation_id != self.box.id
                 or c.inputs[finding.source] != {"operation": "read_file", "path": finding.path}
                 or finding.observation != c.reproduction[-1]
             ):
@@ -335,7 +346,7 @@ class Engine:
         self.emit("patch_generated", "single line proposal")
         source = json.loads(c.evidence[finding.source].output)
         if (
-            finding.path != "shop.py"
+            finding.path.endswith(".py") is False
             or edit.old not in source.splitlines()
             or source.splitlines().count(edit.old) != 1
             or "\n" in edit.new
@@ -466,8 +477,13 @@ class Engine:
         finally:
             stop.cancel()
             task.cancel()
+            await asyncio.gather(task, stop, return_exceptions=True)
             if self.box:
-                await asyncio.to_thread(self.box.cancel)
+                try:
+                    await asyncio.to_thread(self.box.cancel)
+                except Exception:
+                    c.failure = "cleanup_failed"
+                    c.stage = "investigation_failed"
         c.report = {
             "eligible": c.stage == "awaiting_engineer_review" and not c.simulated,
             "scope": c.scope,

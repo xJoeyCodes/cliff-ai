@@ -46,6 +46,7 @@ def clean(text: str):
     key = os.getenv("GEMINI_API_KEY")
     if key:
         text = text.replace(key, "[redacted]")
+    text = re.sub(r"(?i)(?:bearer|basic)\s+[^\s,]+", "[redacted]", text)
     return re.sub(
         r"(?i)(?:bearer\s+|AIza|(?:api[_-]?key|password|secret|authorization|token)[\s\"':=]+)[^\s,]+",
         "[redacted]",

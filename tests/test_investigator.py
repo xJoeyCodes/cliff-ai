@@ -113,3 +113,27 @@ def test_failures():
     assert execute(intake(), limits=Limits(requests=1)).failure == "model_budget"
     assert execute(cancel=True).failure == "cancelled"
     assert execute(*scenario("other")).stage == "repair_validation_failed"
+
+
+def test_bundle_and_cleanup(monkeypatch):
+    import tempfile
+    from pathlib import Path
+    import json
+    from apps.api.investigator.bundle import Bundle
+
+    monkeypatch.setenv("GEMINI_API_KEY", "hidden-test-string")
+    with tempfile.TemporaryDirectory(dir=".") as folder:
+        sink = Bundle(Path(folder) / "case")
+        engine = Engine(Script(*scenario()), "delivery", factory=Fixture, sink=sink)
+        case = asyncio.run(engine.run(Ticket(description="Checkout failed hidden-test-string")))
+        report = (sink.folder / "report.json").read_text()
+        assert "hidden-test-string" not in report
+        assert json.loads(report)["execution"] == "simulation"
+        assert engine.box.closed.is_set()
+        assert case.validation
+
+
+def test_tool_cap():
+    case = execute(*scenario(), limits=Limits(calls=1))
+    assert case.failure == "tool_budget"
+    assert case.usage.calls == 1

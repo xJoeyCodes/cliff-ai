@@ -27,9 +27,12 @@ import {
   release as releaseSchema,
   type Run,
   pretty,
+  explain,
   pending,
 } from "./client";
-import { Begin } from "./intents";
+import { Begin, Cancel } from "./intents";
+import { Timeline } from "./feed";
+import "./activity.css";
 import { z } from "zod";
 function Result<T>({
   query,
@@ -382,6 +385,11 @@ function Report({ item, review }: { item: Run; review: boolean }) {
             </span>
           )}
         </div>
+        <div className="mb-6 grid gap-3">
+          <p className="text-muted">{explain(item.state, item.reason)}</p>
+          <Cancel item={item} />
+        </div>
+        {item.scope && !review && <Timeline key={item.id} item={item} />}
         <Sections
           items={{
             Overview: (
@@ -423,6 +431,13 @@ function Report({ item, review }: { item: Run; review: boolean }) {
       </div>
       <aside className="context">
         <h2>Context</h2>
+        {item.usage &&
+          Object.entries(item.usage).map(([name, value]) => (
+            <div key={name} className="flex flex-wrap justify-between gap-1">
+              <span className="capitalize text-muted">{pretty(name)}</span>
+              <code>{value}</code>
+            </div>
+          ))}
         <div>
           <span className="text-[13px] text-muted">Scope</span>
           <p className="capitalize">{item.scope || "Unassigned"}</p>

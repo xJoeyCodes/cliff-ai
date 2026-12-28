@@ -1,0 +1,64 @@
+.activity {
+  margin-bottom: 26px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.history {
+  max-height: 214px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-block: 1px solid var(--border);
+  padding-block: 6px;
+}
+.history li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.history li::first-letter {
+  text-transform: uppercase;
+}
+.history time,
+.history code {
+  font: 12px/20px var(--font-geist-mono);
+  color: var(--muted-foreground);
+}
+.phases {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.phases li {
+  border-top: 2px solid var(--border);
+  padding: 7px 0;
+}
+.phases .visited {
+  border-color: var(--muted-foreground);
+}
+.phases [aria-current] {
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+@media (max-width: 690px) {
+  .phases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .phases li {
+    padding: 4px 0;
+  }
+  .history {
+    max-height: 182px;
+  }
+}
+.records :is(p, code, summary, dd, li) {
+  overflow-wrap: anywhere;
+}

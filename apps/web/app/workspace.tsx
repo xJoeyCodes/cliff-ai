@@ -1,5 +1,6 @@
 "use client";
 import "./rail.css";
+import { fetchRecord, sessionInfo } from "./client";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import {
@@ -41,7 +42,10 @@ const links = [
 const Session = createContext<{
   token: string;
   notify: (text: string) => void;
-  setSession: (token: string) => void;
+  setSession: (
+    token: string,
+    info?: { capability: string; scopes: string[] },
+  ) => void;
 }>({ token: "", notify: String, setSession: String });
 
 export function useSession() {
@@ -51,6 +55,10 @@ export function useSession() {
 export function Account() {
   const { token, setSession } = useSession();
   const [open, show] = useState(false);
+  const [checking, check] = useState(false);
+  const [failure, fail] = useState("");
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   return token ? (
     <Button className="w-full justify-start!" onClick={() => setSession("")}>
       <LogOut />
@@ -60,7 +68,11 @@ export function Account() {
     <Modal
       title="Sign in"
       open={open}
-      onOpenChange={show}
+      onOpenChange={(value) => {
+        if (!value) request.current?.abort();
+        fail("");
+        show(value);
+      }}
       trigger={
         <Button className="nav">
           <LogIn />
@@ -70,12 +82,37 @@ export function Account() {
     >
       <form
         className="grid gap-4"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
-          setSession(
-            String(new FormData(event.currentTarget).get("token")).trim(),
-          );
-          show(false);
+          if (checking) return;
+          const token = String(
+            new FormData(event.currentTarget).get("token"),
+          ).trim();
+          const controller = new AbortController();
+          request.current = controller;
+          check(true);
+          fail("");
+          try {
+            const user = await fetchRecord(
+              "session",
+              sessionInfo,
+              token,
+              AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+            );
+            if (!controller.signal.aborted) {
+              setSession(token, user);
+              show(false);
+            }
+          } catch (error) {
+            if (!controller.signal.aborted)
+              fail(
+                error instanceof Error && error.message.includes("token")
+                  ? "Unrecognized access token. Check your credentials."
+                  : "Cannot verify access. Check the operator API.",
+              );
+          } finally {
+            check(false);
+          }
         }}
       >
         <label className="grid gap-2">
@@ -92,7 +129,14 @@ export function Account() {
           Use your operator token. Cliff validates access on each request.
           Refreshing clears this session.
         </p>
-        <Button variant="primary">Use token</Button>
+        {failure && (
+          <p role="alert" className="text-[var(--failure)]">
+            {failure}
+          </p>
+        )}
+        <Button variant="primary" disabled={checking}>
+          {checking ? "Checking?" : "Use token"}
+        </Button>
       </form>
     </Modal>
   );
@@ -140,15 +184,17 @@ export default function Workspace({ children }: { children: ReactNode }) {
     toast(value);
     timer.current = setTimeout(() => toast(""), 3300);
   }
-  function setSession(token: string) {
+  function setSession(
+    token: string,
+    info?: { capability: string; scopes: string[] },
+  ) {
     session.query.clear();
-    set({
-      token,
-      query: new QueryClient({
-        defaultOptions: { queries: { retry: false, staleTime: 15000 } },
-      }),
+    const query = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 15000 } },
     });
-    notify(token ? "Token set for this session" : "Signed out");
+    if (info) query.setQueryData(["session"], info);
+    set({ token, query });
+    notify(token ? "Signed in as " + info?.capability : "Signed out");
     setDrawer(false);
   }
   useEffect(() => {

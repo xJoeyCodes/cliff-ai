@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-test.use({ reducedMotion: "reduce" });
+
 test.setTimeout(130000);
 test.beforeEach(async ({ page }) => {
   page.setDefaultTimeout(20000);
@@ -84,6 +84,7 @@ test("engineer views recorded evidence in an explicitly simulated case", async (
   };
   const token = "test-only-local-credential";
   const responses: Record<string, unknown> = {
+    "/session": { capability: "engineer", scopes: ["delivery"] },
     "/tickets": [ticket],
     ["/tickets/" + id]: ticket,
     [url]: record,

@@ -16,3 +16,5 @@ cliff.db
 next-env.d.ts
 test-results/
 .pytest_cache/
+
+.investigations/

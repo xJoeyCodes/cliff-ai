@@ -1,75 +1,172 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-mono: var(--font-geist-mono);
   --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--background);
+  --color-surface: var(--card);
+  --color-ink: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-accent: var(--primary);
+  --color-line: var(--border);
+  --radius-control: 8px;
+  --radius-sheet: 16px;
 }
-
 :root {
-  --canvas: #f5f5f2;
-  --surface: #fff;
-  --ink: #24282b;
-  --line: #deded9;
-  --accent: #335e99;
+  color-scheme: light;
+  --background: #f5f5f2;
+  --card: #fff;
+  --sidebar: #f0f0ec;
+  --foreground: #24282b;
+  --secondary: #72746f;
+  --muted-foreground: #60635e;
+  --border: #deded9;
+  --primary: #335e99;
+  --success: #16643c;
+  --warning: #804800;
+  --failure: #a02b32;
+  --shadow: 0 2px 4px #171a2010, 0 12px 36px #171a2008;
+  --speed: 160ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #121417;
-    --surface: #191c21;
-    --ink: #e5e8eb;
-    --line: #30343b;
-    --accent: #92b6ef;
-  }
+:root[data-theme="obsidian"] {
+  color-scheme: dark;
+  --background: #121417;
+  --card: #191c21;
+  --sidebar: #15181c;
+  --border: #30343b;
+  --foreground: #e5e8eb;
+  --secondary: #9ca3ad;
+  --muted-foreground: #9ca3ad;
+  --primary: #92b6ef;
+  --success: #83d9a9;
+  --warning: #f3c675;
+  --failure: #ff989f;
+  --shadow: 0 5px 20px #0003;
 }
-
 body {
-  font-family: var(--font-geist-sans), sans-serif;
-  background: var(--canvas);
-  color: var(--ink);
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    14px/1.55 var(--font-geist-sans),
+    sans-serif;
 }
-
-header,
-textarea {
-  border-color: var(--line);
+* {
+  border-color: var(--border);
 }
-textarea {
-  background: var(--surface);
+button,
+a,
+input,
+textarea,
+summary {
+  transition:
+    background-color var(--speed) var(--ease),
+    border-color var(--speed) var(--ease),
+    color var(--speed) var(--ease);
 }
-button {
-  background: var(--accent);
-  color: var(--canvas);
+button:not(:disabled),
+summary {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
-.core {
-  display: grid;
-  transform-style: preserve-3d;
-  transform: rotateX(55deg) rotateZ(36deg);
+:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
-.core i {
-  grid-area: 1/1;
-  width: 23px;
-  height: 23px;
-  background: var(--accent);
-  border: 1px solid var(--canvas);
+h1 {
+  font-size: clamp(24px, 3vw, 29px);
+  line-height: 1.22;
+  font-weight: 550;
+  letter-spacing: -0.045em;
 }
-.core i:first-child {
-  transform: translateZ(-7px);
+h2 {
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -0.022em;
 }
-.core i:last-child {
-  transform: translateZ(7px);
+svg.lucide {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.7;
+  flex: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .core {
-    animation: drift 8s ease-in-out infinite alternate;
-  }
+p,
+code,
+pre {
+  overflow-wrap: anywhere;
 }
-@keyframes drift {
-  to {
-    transform: rotateX(48deg) rotateZ(78deg);
+pre {
+  max-width: 100%;
+  overflow: auto;
+}
+.btn,
+.nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  min-height: 36px;
+  padding: 0 12px;
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.nav {
+  width: 100%;
+  justify-content: flex-start;
+  font-weight: 450;
+  gap: 12px;
+  color: var(--muted-foreground);
+  min-height: 39px;
+}
+.btn:hover,
+.nav:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: var(--foreground);
+}
+.nav[aria-current="page"] {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+  font-weight: 550;
+}
+.btn.primary {
+  background: var(--primary);
+  color: var(--card);
+}
+.btn.primary:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+}
+.btn.outline,
+input,
+textarea {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.btn.outline:hover {
+  border-color: var(--secondary);
+}
+.btn.icon {
+  width: 36px;
+  padding: 0;
+}
+input,
+textarea {
+  padding: 10px 12px;
+  border-radius: 8px;
+  width: 100%;
+}
+::placeholder {
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

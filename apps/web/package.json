@@ -9,21 +9,27 @@
     "test": "playwright test"
   },
   "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-slot": "^1.2.3",
+    "@radix-ui/react-tabs": "^1.1.13",
+    "@tanstack/react-query": "^5.90.5",
+    "geist": "1.4.2",
+    "lucide-react": "^0.552.0",
+    "motion": "^12.23.24",
     "next": "16.2.6",
     "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "geist": "1.4.2"
+    "react-dom": "19.2.6"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
+    "@playwright/test": "1.56.1",
+    "@tailwindcss/postcss": "4.1.14",
     "@types/node": "22.15.30",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "tailwindcss": "4.1.14",
-    "@tailwindcss/postcss": "4.1.14",
-    "@playwright/test": "1.56.1",
     "eslint": "9.39.1",
     "eslint-config-next": "16.2.6",
-    "prettier": "3.6.2"
+    "prettier": "3.6.2",
+    "tailwindcss": "4.1.14",
+    "typescript": "5.9.3"
   }
 }

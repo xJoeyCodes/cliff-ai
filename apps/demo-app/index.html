@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Mercury Supply</title>
+  <style>
+    body {
+      margin: 6% auto;
+      width: 90%;
+      max-width: 960px;
+      background: #faf8f1;
+      color: #17382e;
+      font: 16px system-ui;
+    }
+    h1 {
+      font: bold 48px Georgia;
+    }
+    button,
+    input,
+    select {
+      padding: 12px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 6px;
+      font: inherit;
+      margin: 4px;
+    }
+    button {
+      background: #174939;
+      color: white;
+      cursor: pointer;
+    }
+    article {
+      padding: 24px;
+      background: white;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .compact article {
+      padding: 4px;
+    }
+    output {
+      display: block;
+      color: #963710;
+      margin: 16px;
+    }
+  </style>
+  <h1>Mercury Supply</h1>
+  <p>
+    Desk essentials · Free simulated delivery · Demo only, use fictional data
+  </p>
+  <form id="filters">
+    <input name="q" placeholder="Search products" aria-label="Search" />
+    <select name="category" aria-label="Category">
+      <option value="">All categories</option>
+      <option>Paper</option>
+      <option>Tools</option>
+    </select>
+    <input
+      name="maximum"
+      type="number"
+      min="1"
+      placeholder="Max price ($)"
+      aria-label="Maximum price"
+    />
+    <button>Apply</button>
+  </form>
+  <label><input type="checkbox" id="density" />Compact view</label>
+  <output id="message"></output>
+  <section id="products"></section>
+  <h2>Bag</h2>
+  <section id="bag"></section>
+  <select aria-label="Saved address" id="destination"></select
+  ><button id="pay">Simulate checkout</button>
+  <script>
+    const el = (id) => document.getElementById(id);
+    function layout() {
+      document.body.classList.toggle("compact", el("density").checked);
+    }
+    async function refresh() {
+      const query = new URLSearchParams(new FormData(el("filters")));
+      if (!query.get("maximum")) query.delete("maximum");
+      const data = await (await fetch("/shop?" + query)).json();
+      for (const [id, list, action] of [
+        ["products", data.products, "Add"],
+        ["bag", data.cart, "Remove"],
+      ]) {
+        const area = el(id);
+        area.replaceChildren();
+        if (!list.length)
+          area.textContent = id === "bag" ? "Empty bag" : "No matches";
+        for (const item of list) {
+          const row = document.createElement("article");
+          row.textContent = item.name + " · $" + item.price;
+          const button = document.createElement("button");
+          button.textContent = action;
+          button.onclick = () =>
+            send(
+              "/cart/" +
+                encodeURIComponent(item.name) +
+                "?remove=" +
+                (action === "Remove"),
+            );
+          row.append(button);
+          area.append(row);
+        }
+      }
+      if (!el("destination").length) {
+        for (const address of data.addresses) {
+          el("destination").add(
+            new Option(
+              address.id + " · " + (address.postalCode ?? address.postal_code),
+              address.id,
+            ),
+          );
+        }
+        el("density").checked = data.compact;
+        layout();
+      }
+      el("pay").textContent =
+        "Simulate checkout · $" +
+        data.cart.reduce((sum, p) => sum + p.price, 0);
+    }
+    async function send(url, options = { method: "POST" }) {
+      const response = await fetch(url, options);
+      const result = await response.json();
+      el("message").textContent = response.ok
+        ? result?.order
+          ? "Order confirmed #" + result.order
+          : "Saved"
+        : result.detail;
+      await refresh();
+    }
+    el("filters").onsubmit = (e) => {
+      e.preventDefault();
+      refresh();
+    };
+    el("pay").onclick = () => send("/checkout/" + el("destination").value);
+    el("density").onchange = () => {
+      layout();
+      send("/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ compact: el("density").checked }),
+      });
+    };
+    refresh();
+  </script>
+</html>

@@ -37,3 +37,20 @@ Releasing → released on confirmed activation or release_failed on definite fai
 Treat tickets, logs, repository files, browser content and model responses as hostile data. Redact secrets before inference or storage, bound output, escape rendered evidence and keep policy outside prompts. A trusted broker maps typed operations to fixed commands and enforces deadlines. The agent receives no shell, host Docker socket, deployment credentials or production write path. Only the separate release service would hold scoped credentials.
 
 Compose runs a fixed, reviewed Python fixture without network, writable mounts or elevated privileges. The developer invokes Docker. A future executor needs a watchdog, disposable workspaces and bounded artifact export. Docker shares a kernel and is inadequate for arbitrary hostile third-party repositories. Keep this demo local with synthetic data. Authentication, authorization, durable orchestration, migrations, tamper-resistant evidence and audit storage, rollback and deployment remain future work. The current gate cannot authenticate records or establish provenance on its own.
+## Mercury investigation controller
+
+From repository root with full Git history and a trusted local Linux Docker daemon, install the API requirements. Run python -c "from sandbox.manager import build; build()" before creating cases. The build copies only fixed baseline assets plus trusted worker code and downloads dependencies. Require trusted builds and tags. Each investigation resolves the image ID once. Base tags and indirect dependencies can drift between builds.
+
+    from sandbox.manager import SandboxManager
+
+    with SandboxManager("delivery") as case:
+        print(case.invoke(operation="reproduce_issue"))
+        print(case.invoke(operation="register_regression_test", spec="studio_checkout"))
+
+Only expose the validated invoke interface via a trusted broker. The manager object, Docker CLI, scope, baseline pin, tests, artifact store and evaluation records remain host-controlled. No HTTP endpoint is exposed. Treat all tool output as untrusted synthetic data. Escape it before display and redact it before inference. Keep real secrets out of Mercury entirely.
+
+The source stream is pinned by scripts/mercury.rev. The manager applies one exact zero-context unified edit within a scoped grammar. No repository paths are resolved from tool input. The original bytes remain available for comparison. Candidate hashes identify shop.py in the fixed snapshot. Diff hashes cover the canonical LF patch. Browser operations replay a bounded sequence from reset. Screenshots are stored in memory by SHA-256. The frozen API profile checks the known baseline signature before enabling edits and reruns against a fresh candidate. A failed baseline assertion is expected. Infrastructure failures carry a separate classification. Existing suite failures currently surface as command failures. These records alone cannot authorize release.
+
+Containers use read-only roots, temporary storage, numeric unprivileged users and no published ports. Probes share only the case network namespace with the app. Browser routing and fixed HTTP paths constrain access to loopback. Tests run separately. The context manager removes cases on exit with a ten-minute watchdog and 64 calls per investigation. Cancellation is best effort during daemon outages or controller crashes. Operator cleanup may be needed. Chromium relies on container isolation with Playwright defaults. Use only reviewed synthetic fixtures. A shared kernel and the trusted local daemon are insufficient for hostile repositories.
+
+Run CLIFF_DOCKER_TEST=1 python -m pytest tests/test_docker_mercury.py from a Linux shell to build and exercise the case. Keep the host-only test patch and tests outside future agent context.

@@ -17,7 +17,8 @@ def test_freeze():
         command.side_effect = (
             lambda args, **kw: b"sha256:local" if args[0] == "docker" else original(args, **kw)
         )
-        manager = SandboxManager("delivery")
+        with patch.object(SandboxManager, "start"):
+            manager = SandboxManager("delivery")
     manager.timer.cancel()
     manager.start = lambda: None
     manager.probe = lambda **kw: manager.profile[1]

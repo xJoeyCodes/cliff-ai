@@ -93,6 +93,11 @@ class SandboxManager:
         self.timer = threading.Timer(600, self.cancel)
         self.timer.daemon = True
         self.timer.start()
+        try:
+            self.start()
+        except BaseException:
+            self.cancel()
+            raise
 
     def __enter__(self):
         return self
@@ -114,7 +119,7 @@ class SandboxManager:
         self.timer.cancel()
         self.remove()
 
-    def run(self, args, data=b"", limit=65536, timeout=25, background=False):
+    def _docker(self, args, data=b"", limit=65536, timeout=25, background=False):
         if self.closed.is_set():
             raise InterruptedError()
         process = subprocess.Popen(
@@ -123,7 +128,13 @@ class SandboxManager:
             stdout=subprocess.DEVNULL if background else subprocess.PIPE,
             stderr=subprocess.STDOUT if args[0] == "logs" else subprocess.DEVNULL,
         )
-        timer = threading.Timer(timeout, process.kill)
+        expired = threading.Event()
+
+        def expire():
+            expired.set()
+            process.kill()
+
+        timer = threading.Timer(timeout, expire)
         timer.start()
         try:
             process.stdin.write(data)
@@ -134,7 +145,10 @@ class SandboxManager:
             output = process.stdout.read(limit + 1)
             if len(output) > limit:
                 raise OverflowError()
-            if process.wait() != 0:
+            code = process.wait()
+            if expired.is_set():
+                raise TimeoutError()
+            if code != 0:
                 raise RuntimeError("docker command failed")
             return output
         finally:
@@ -148,7 +162,7 @@ class SandboxManager:
         server = mode == "serve"
         name = self.app if server else self.app + "-tool"
         network = "container:" + self.app if mode == "probe" else "none"
-        return self.run(
+        return self._docker(
             ["run", "--rm", "-i", "--name", name, "--network", network, *LIMITS, self.image, mode],
             data,
             limit=800000,
@@ -185,7 +199,7 @@ class SandboxManager:
                 if call.query in line
             ][:40]
         if op == "inspect_application_logs":
-            return self.run(["logs", "--tail", "50", self.app]).decode(errors="replace")
+            return self._docker(["logs", "--tail", "50", self.app]).decode(errors="replace")
         if op in ("inspect_application_route", "perform_http_request"):
             return self.probe(
                 route=call.route,
@@ -206,14 +220,15 @@ class SandboxManager:
         if op == "register_regression_test":
             if self.spec or call.spec != self.profile[0] or self.source != self.original:
                 raise ValueError("spec denied")
-            self.spec = call.spec
+            self.actions = []
         if op in ("register_regression_test", "run_regression_test"):
-            if not self.spec:
+            if not self.spec and not call.spec:
                 raise ValueError("missing spec")
             self.start()
-            observed = self.probe(spec=self.spec)
+            observed = self.probe(spec=self.profile[0])
             if self.source == self.original and observed != self.profile[1]:
                 raise RuntimeError("unexpected baseline")
+            self.spec = self.profile[0]
             expected = self.profile[2]
             return {
                 "spec": self.spec,
@@ -256,11 +271,17 @@ class SandboxManager:
                     refs[key] = len(image)
                 if isinstance(result, dict) and result.get("passed") is False:
                     status, category = 1, "assertion_failed"
-                output = json.dumps(result)[:16000]
+                output = json.dumps(result)
+                if len(output) > 16000:
+                    output = json.dumps({"truncated": True, "preview": output[:3500]})
             except (ValueError, IndexError) as error:
                 status, category, output = 2, "invalid", type(error).__name__
             except Exception as error:
                 status, category, output = 3, "infrastructure", type(error).__name__
+                if isinstance(error, TimeoutError):
+                    category = "timeout"
+                elif self.closed.is_set():
+                    category = "cancelled"
                 self.cancel()
             record = Invocation(
                 investigation_id=self.id,

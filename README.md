@@ -1,7 +1,7 @@
 hi
 # Cliff
 
-Local technical support prototype. Submit a defect, retrieve its persisted state over SSE and exercise triage offline in tests. Automated repair and release are future phases.
+Cliff persists support tickets, runs scoped investigations and gates local Mercury releases on verified evidence and engineer decisions. See [the backend walkthrough](docs/backend.md) for role configuration, REST, SSE, review and recovery.
 
 ## Development
 
@@ -12,10 +12,10 @@ python -m venv .venv/dev
 .venv/dev/Scripts/Activate.ps1
 python -m pip install -r apps/api/requirements.txt
 python scripts/check.py
-python -m uvicorn apps.api.main:app --reload --host 127.0.0.1
+python -m apps.api.demo
 ```
 
-On Unix activate with `source .venv/dev/bin/activate`. Open http://127.0.0.1:8000/health or /docs. SQLite creates cliff.db in the working directory. Export overrides from .env.example in the API process environment. Gemini settings are optional for the offline demo. Use a trusted provider URL and keep keys server-side.
+On Unix activate with `source .venv/dev/bin/activate`. Open http://127.0.0.1:8000/health or http://127.0.0.1:8000/docs. SQLite creates cliff.db in the working directory. Export overrides from .env.example in the API process environment. Gemini settings are optional for the offline demo. Use a trusted provider URL and keep keys server-side.
 
 In a second terminal run
 
@@ -25,7 +25,7 @@ npm ci
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Open http://127.0.0.1:3000 and submit synthetic data. Use the returned ID with `curl -N http://127.0.0.1:8000/investigations/ID/events`. Stop the development web server before running `npm run lint`, `npm run build`, `npx playwright install chromium` and `npm test` in apps/web. Format with `npm run format` and from root `python -m ruff format apps/api packages tests scripts apps/demo-app`.
+Open http://127.0.0.1:3000 and submit fictional data. Follow [authenticated event replay](docs/backend.md#streaming-and-recovery) with the returned ID. Stop the development web server before running `npm run lint`, `npm run build`, `npx playwright install chromium` and `npm test` in apps/web. Format with `npm run format` and from root `python -m ruff format apps/api packages tests scripts apps/demo-app`.
 
 ## Layout
 

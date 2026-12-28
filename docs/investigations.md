@@ -12,7 +12,7 @@ For a custom ticket on a Unix shell:
 
     echo 'The maximum price hides matching items at the exact limit.' | python -m apps.api.investigator budget --limits '{"requests":12,"tokens":40000,"calls":24,"seconds":240,"attempts":1}'
 
-The operator authorizes delivery, budget or layout. Supply only the description on stdin. Do not submit credentials. The runner has no reason to read the evaluation directory or tests from the control plane. Keep this repository outside any model workspace. The public ticket route stays intake-only. Invoke the graph independently to keep Docker and provider credentials off the public request path.
+The trusted operator selects the allowed scope. CLI evidence stays in a separate local directory. The [operator backend](backend.md) runs the same graph using a database sink. Only the backend owns human decisions and release.
 
 ## Decisions and assertions
 

@@ -1,0 +1,6 @@
+**
+!apps/
+!apps/demo-app/
+!apps/demo-app/*.py
+!sandbox/
+!sandbox/Dockerfile

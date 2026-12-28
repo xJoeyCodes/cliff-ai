@@ -11,3 +11,8 @@ node_modules/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+cliff.db
+next-env.d.ts
+test-results/
+.pytest_cache/

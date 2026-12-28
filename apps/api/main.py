@@ -10,7 +10,9 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import Annotated
 
 import sqlalchemy as sa
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi import FastAPI, Depends, HTTPException, Header
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -58,7 +60,7 @@ app = FastAPI(
 )
 
 
-@app.exception_handler(HTTPException)
+@app.exception_handler(StarletteHTTPException)
 async def problem(request, exc):
     return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code)
 
@@ -286,7 +288,17 @@ def start(key: str, body: Start, actor: Engineer) -> Receipt:
 @app.get("/investigations/{key}")
 def investigation(key: str, actor: User) -> Status:
     with read() as conn:
-        return status(get(conn, db.runs, key))
+        result = status(get(conn, db.runs, key))
+        if result.state == "investigation_failed" and not result.reason:
+            reason = conn.scalar(
+                sa.select(db.feed.c.detail)
+                .where(db.feed.c.topic == key, db.feed.c.kind == "error")
+                .order_by(db.feed.c.id.desc())
+                .limit(1)
+            )
+            if reason in {"provider_configuration", "worker_error"}:
+                result.reason = reason
+        return result
 
 
 @app.post("/investigations/{key}/cancel", status_code=202)
@@ -415,7 +427,7 @@ def events(key, cursor=0):
 def subscribe(target, key, cursor):
     with read() as conn:
         get(conn, target, key)
-        if cursor:
+        if cursor and cursor != "0":
             require(re.fullmatch("[0-9]{1,18}", cursor))
             entry = get(conn, db.feed, int(cursor))
             require(entry.topic == key)
@@ -460,11 +472,27 @@ class Record(BaseModel):
     comment: str
 
 
+class Assessment(BaseModel):
+    investigation: str
+    execution: str
+    provider: str
+    description: str
+    stage: str
+    baseline: str
+    candidate: str | None
+    observations: list[dict]
+    proposed_causes: list[dict]
+    proposed_edits: list[dict]
+    validation: list[dict]
+    risk: str = "Synthetic fixture only. Human review required."
+    model_config = ConfigDict(extra="allow")
+
+
 class Review(BaseModel):
     ticket: Ticket
     scope: str
     stage: str
-    report: dict
+    report: Assessment
     change: Diff
     verified: bool
     decision: Record | None
@@ -489,7 +517,7 @@ def review_case(key: str, actor: Engineer) -> Review:
             ticket=Ticket(description=get(conn, db.tickets, run.ticket).description),
             scope=run.scope,
             stage=run.state,
-            report=summary(case),
+            report=Assessment.model_validate(jsonable_encoder(summary(case))),
             change=Diff(**item),
             verified=valid,
             decision=Record(**{**decision, "binding": json.loads(decision.binding)})

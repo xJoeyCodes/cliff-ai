@@ -111,7 +111,10 @@ def claim(engine, slot, key, expected, actor):
         review.ensure(
             not conn.scalar(
                 sa.select(db.releases.c.id).where(
-                    sa.or_(db.releases.c.state == "releasing", db.releases.c.run == key)
+                    sa.or_(
+                        db.releases.c.state.in_(["releasing", "recovery_failed"]),
+                        db.releases.c.run == key,
+                    )
                 )
             )
         )

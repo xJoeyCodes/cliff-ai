@@ -1,0 +1,65 @@
+.records {
+  margin: 0 auto;
+  max-width: 1020px;
+  padding: 55px clamp(20px, 5vw, 70px) 70px;
+}
+.records h1:first-letter {
+  text-transform: uppercase;
+}
+.records > header {
+  margin-bottom: 32px;
+}
+.records .btn.nav {
+  width: auto;
+}
+.record {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  padding: 17px 8px;
+}
+.record:hover {
+  background: var(--sidebar);
+}
+.caseLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 228px;
+  gap: 45px;
+}
+.context {
+  border-left: 1px solid var(--border);
+  padding-left: 24px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.context code {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+@media (max-width: 1120px) {
+  .caseLayout {
+    display: block;
+  }
+  .context {
+    margin-top: 32px;
+    border: none;
+    padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  .records {
+    padding-top: 32px;
+  }
+  .record {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .record > span {
+    grid-area: 2/1;
+  }
+  .record > svg {
+    grid-area: 1/2;
+  }
+}

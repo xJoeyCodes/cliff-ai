@@ -48,7 +48,7 @@ export function useSession() {
   return useContext(Session);
 }
 
-function Account() {
+export function Account() {
   const { token, setSession } = useSession();
   const [open, show] = useState(false);
   return token ? (
@@ -314,7 +314,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
               <main id="content" tabIndex={-1} className="outline-none">
                 <motion.div
                   key={pathname}
-                  initial={false}
+                  initial={{ opacity: 0.94 }}
                   animate={{ opacity: 1 }}
                 >
                   {children}

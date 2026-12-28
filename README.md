@@ -36,3 +36,5 @@ Open http://127.0.0.1:3000 and submit synthetic data. Use the returned ID with `
 - scripts contains cross-platform Python checks. See [architecture](docs/architecture.md), [design system](docs/design-system.md) and [contributor rules](AGENTS.md).
 
 See [Mercury](docs/mercury.md) for the independent shop, snapshot and test commands.
+
+[Run a scoped investigation and read its evidence bundle](docs/investigations.md)

@@ -54,3 +54,7 @@ The source stream is pinned by scripts/mercury.rev. The manager applies one exac
 Containers use read-only roots, temporary storage, numeric unprivileged users and no published ports. Probes share only the case network namespace with the app. Browser routing and fixed HTTP paths constrain access to loopback. Tests run separately. The context manager removes cases on exit with a ten-minute watchdog and 64 calls per investigation. Cancellation is best effort during daemon outages or controller crashes. Operator cleanup may be needed. Chromium relies on container isolation with Playwright defaults. Use only reviewed synthetic fixtures. A shared kernel and the trusted local daemon are insufficient for hostile repositories.
 
 Run CLIFF_DOCKER_TEST=1 python -m pytest tests/test_docker_mercury.py from a Linux shell to build and exercise the case. Keep the host-only test patch and tests outside future agent context.
+
+## Operator investigation graph
+
+The Phase 4 [investigator](investigations.md) runs separately from the HTTP intake slice. Its single-use LangGraph drives triage, sandbox creation, reproduction, diagnosis, editing and validation with a terminal review report. The controller owns execution budgets, a trusted target scope and evidence provenance. A model proposes one allowed function at a time. The local checkpoint sink is independent of the public ticket database and SSE feed. The existing one-node triage demo remains available for earlier callers.

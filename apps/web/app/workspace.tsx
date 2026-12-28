@@ -1,0 +1,330 @@
+"use client";
+import "./rail.css";
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
+import { MotionConfig, motion } from "motion/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  Inbox,
+  Layers3,
+  GitPullRequest,
+  PackageCheck,
+  Settings2,
+  PanelLeft,
+  Plus,
+  Menu,
+  Moon,
+  Sun,
+  ChevronRight,
+  LogIn,
+  LogOut,
+  BookOpen,
+  ArrowUpRight,
+} from "lucide-react";
+import { Button, Input, Modal, Toast } from "./ui";
+
+const links = [
+  ["inbox", "Inbox", Inbox],
+  ["investigations", "Investigations", Layers3],
+  ["reviews", "Reviews", GitPullRequest],
+  ["releases", "Releases", PackageCheck],
+  ["settings", "Settings", Settings2],
+] as const;
+const Session = createContext<{
+  token: string;
+  notify: (text: string) => void;
+  setSession: (token: string) => void;
+}>({ token: "", notify: String, setSession: String });
+
+export function useSession() {
+  return useContext(Session);
+}
+
+function Account() {
+  const { token, setSession } = useSession();
+  const [open, show] = useState(false);
+  return token ? (
+    <Button className="w-full justify-start!" onClick={() => setSession("")}>
+      <LogOut />
+      Sign out
+    </Button>
+  ) : (
+    <Modal
+      title="Sign in"
+      open={open}
+      onOpenChange={show}
+      trigger={
+        <Button className="nav">
+          <LogIn />
+          Sign in
+        </Button>
+      }
+    >
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSession(
+            String(new FormData(event.currentTarget).get("token")).trim(),
+          );
+          show(false);
+        }}
+      >
+        <label className="grid gap-2">
+          Demo access token
+          <Input
+            name="token"
+            type="password"
+            autoComplete="off"
+            required
+            pattern="\S{16,}"
+          />
+        </label>
+        <p className="text-[13px] text-muted">
+          Use your operator token. Cliff validates access on each request.
+          Refreshing clears this session.
+        </p>
+        <Button variant="primary">Use token</Button>
+      </form>
+    </Modal>
+  );
+}
+
+export function ThemeButton() {
+  return (
+    <Button
+      variant="icon"
+      className="theme"
+      aria-label="Switch theme"
+      title="Switch theme"
+      onClick={() => {
+        const root = document.documentElement;
+        const theme = root.dataset.theme === "obsidian" ? "stone" : "obsidian";
+        root.dataset.theme = theme;
+        try {
+          localStorage.setItem("cliff.theme", theme);
+        } catch {}
+      }}
+    >
+      <Moon />
+      <Sun />
+    </Button>
+  );
+}
+
+export default function Workspace({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [compact, toggle] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [message, toast] = useState("");
+  const [session, set] = useState({
+    token: "",
+    query: new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 15000 } },
+    }),
+  });
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const route = pathname.split("/")[1];
+  const current = links.find(([href]) => href === route)?.[1] ?? "New ticket";
+  function notify(value: string) {
+    clearTimeout(timer.current);
+    toast(value);
+    timer.current = setTimeout(() => toast(""), 5000);
+  }
+  function setSession(token: string) {
+    session.query.clear();
+    set({
+      token,
+      query: new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 15000 } },
+      }),
+    });
+    notify(token ? "Token set for this session" : "Signed out");
+  }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.key.toLowerCase() === "n" &&
+        e.altKey &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !document.querySelector("[role=dialog]")
+      ) {
+        e.preventDefault();
+        router.push("/");
+        document.querySelector("textarea")?.focus();
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => {
+      clearTimeout(timer.current);
+      window.removeEventListener("keydown", shortcut);
+    };
+  }, [router]);
+  function sidebar(small: boolean) {
+    return (
+      <div
+        className="railContent"
+        onClick={(event) => {
+          if ((event.target as Element).closest("a")) setDrawer(false);
+        }}
+      >
+        {!small && (
+          <header className="railHeader">
+            <Link aria-label="Cliff home" href="/" className="brand">
+              cliff<span>.</span>
+            </Link>
+            <Button
+              variant="icon"
+              aria-label="Collapse sidebar"
+              onClick={() => toggle(true)}
+            >
+              <PanelLeft />
+            </Button>
+          </header>
+        )}
+        <Link
+          href="/"
+          className="nav compose"
+          onClick={() => document.querySelector("textarea")?.focus()}
+        >
+          <Plus />
+          New ticket
+          <kbd className="ml-auto hidden text-xs text-muted lg:block">
+            Alt N
+          </kbd>
+        </Link>
+        <nav aria-label="Workspace" className="mt-6 grid gap-1">
+          {links.slice(0, -1).map(([href, label, Icon]) => (
+            <Link
+              key={href}
+              className="nav"
+              href={"/" + href}
+              aria-current={href === route ? "page" : undefined}
+            >
+              <Icon />
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-auto grid gap-1 pt-12">
+          <Link
+            className="nav"
+            aria-current={route === "settings" ? "page" : undefined}
+            href="/settings"
+          >
+            <Settings2 />
+            Settings
+          </Link>
+          <div className="mt-2 border-t pt-3">
+            <Account />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <Session.Provider value={{ token: session.token, notify, setSession }}>
+      <QueryClientProvider client={session.query}>
+        <MotionConfig
+          reducedMotion="user"
+          transition={{ duration: 0.16, ease: [0.2, 0.7, 0.2, 1] }}
+        >
+          <a
+            href="#content"
+            className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-surface focus:p-3"
+          >
+            Skip to workspace
+          </a>
+          <div className={"frame " + (compact ? "narrow" : "")}>
+            <aside className="rail">{sidebar(false)}</aside>
+            <div className="min-w-0">
+              <header className="bar">
+                <div className="flex items-center gap-2">
+                  <div className="mobileNav">
+                    <Modal
+                      drawer
+                      title="cliff."
+                      open={drawer}
+                      onOpenChange={setDrawer}
+                      trigger={
+                        <Button variant="icon" aria-label="Open navigation">
+                          <Menu />
+                        </Button>
+                      }
+                    >
+                      {sidebar(true)}
+                    </Modal>
+                  </div>
+                  {compact && (
+                    <Button
+                      className="desktopNav"
+                      variant="icon"
+                      aria-label="Expand sidebar"
+                      onClick={() => toggle(false)}
+                    >
+                      <PanelLeft />
+                    </Button>
+                  )}
+                  <span className="text-muted">Workspace</span>
+                  <ChevronRight className="opacity-50" />
+                  <span className="font-medium">{current}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <ThemeButton />
+                  <Modal
+                    title="Workspace guide"
+                    trigger={
+                      <Button
+                        variant="icon"
+                        aria-label="Workspace guide"
+                        title="Workspace guide"
+                      >
+                        <BookOpen />
+                      </Button>
+                    }
+                  >
+                    <p className="mb-4">
+                      Submit a ticket with synthetic details. An engineer can
+                      start an investigation in the operator API. Sign in to
+                      view tickets and follow their progress.
+                    </p>
+                    <Button asChild variant="outline">
+                      <a
+                        href="http://127.0.0.1:8000/docs"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        API reference
+                        <ArrowUpRight />
+                      </a>
+                    </Button>
+                  </Modal>
+                </div>
+              </header>
+              <main id="content" tabIndex={-1} className="outline-none">
+                <motion.div
+                  key={pathname}
+                  initial={false}
+                  animate={{ opacity: 1 }}
+                >
+                  {children}
+                </motion.div>
+              </main>
+            </div>
+          </div>
+          <Toast message={message} />
+        </MotionConfig>
+      </QueryClientProvider>
+    </Session.Provider>
+  );
+}

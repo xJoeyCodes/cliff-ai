@@ -1,72 +1,140 @@
 "use client";
+import { useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowUp,
+  ListPlus,
+  LockKeyhole,
+  LoaderCircle,
+  Undo2,
+} from "lucide-react";
+import { Button } from "./ui";
+import { useSession } from "./workspace";
+import { Ridge } from "./ridge";
+import "./intake.css";
 
-import { useState, type FormEvent } from "react";
-
-export default function Workspace() {
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const description = String(new FormData(form).get("description")).trim();
-    if (!description) {
-      setStatus("Enter a description.");
-      return;
-    }
-    if (busy) return;
-    setBusy(true);
-    setStatus("Saving…");
-    try {
+const guide =
+  "Steps to reproduce:\n1. \n\nExpected result:\n\nActual result:\n";
+export default function Intake() {
+  const [description, update] = useState("");
+  const [error, setError] = useState("");
+  const field = useRef<HTMLTextAreaElement>(null);
+  const { token, notify } = useSession();
+  const cache = useQueryClient();
+  const submit = useMutation({
+    mutationFn: async (description: string) => {
       const response = await fetch("/api/tickets", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
         body: JSON.stringify({ description }),
       });
-      if (!response.ok) throw new Error();
-      const ticket = await response.json();
-      setStatus("Ticket saved · " + ticket.id + " · Pending triage");
-      form.reset();
-    } catch {
-      setStatus("Could not save the ticket. Check the API and try again.");
-    } finally {
-      setBusy(false);
-    }
+      if (!response.ok)
+        throw new Error(
+          response.status === 401
+            ? "Check your access token or sign out to submit."
+            : "Could not save ticket. Check the API and try again.",
+        );
+      const result = await response.json();
+      if (!result.id)
+        throw new Error("Missing receipt. Check the inbox before retrying.");
+      return result.id as string;
+    },
+    onSuccess: (id) => {
+      update("");
+      notify("Ticket saved · " + id);
+      cache.invalidateQueries({ queryKey: ["tickets"] });
+    },
+    onError: (failure) => setError(failure.message),
+  });
+  function template() {
+    update(description === guide ? "" : guide);
+    setError("");
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(23, 23);
+    });
   }
-
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <header className="flex items-center gap-3 border-b pb-6 text-xl font-semibold">
-        <span aria-hidden className="core">
-          <i />
-          <i />
-          <i />
-        </span>
-        Cliff
-      </header>
-      <h1 className="mb-8 mt-20 text-4xl font-medium tracking-tight">
-        New investigation
-      </h1>
-      <form onSubmit={submit} className="grid gap-4">
-        <label htmlFor="description">What went wrong?</label>
-        <textarea
-          id="description"
-          name="description"
-          required
-          maxLength={8000}
-          placeholder="Include steps to reproduce, expected behavior and what happened."
-          className="min-h-48 rounded-lg border p-5"
-        />
-        <button
-          disabled={busy}
-          className="justify-self-end rounded-md px-5 py-3 disabled:opacity-60"
+    <div className="intake">
+      <div className="intakeInner">
+        <Ridge />
+        <h1>What went wrong?</h1>
+        <p className="intro">Create a support ticket for the Mercury team.</p>
+        <form
+          className="editor"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = description.trim();
+            if (!value || value === guide.trim()) {
+              setError("Add a description of the issue.");
+              field.current?.focus();
+              return;
+            }
+            if (!submit.isPending) {
+              setError("");
+              submit.mutate(value);
+            }
+          }}
         >
-          Submit ticket
-        </button>
-        <p role="status" className="break-all font-mono text-sm">
-          {status}
-        </p>
-      </form>
-    </main>
+          <textarea
+            aria-label="What went wrong?"
+            ref={field}
+            name="description"
+            value={description}
+            onChange={(e) => {
+              update(e.target.value);
+              setError("");
+            }}
+            maxLength={8000}
+            disabled={submit.isPending}
+            placeholder="Describe the issue, what you expected, and what happened instead…"
+            aria-describedby="privacy"
+          />
+          <div className="actions">
+            {!description || description === guide ? (
+              <Button
+                type="button"
+                disabled={submit.isPending}
+                onClick={template}
+              >
+                {description ? <Undo2 /> : <ListPlus />}
+                {description ? "Remove template" : "Use template"}
+              </Button>
+            ) : (
+              <span className="pl-2 font-mono text-xs text-muted">
+                {description.length} / 8000
+              </span>
+            )}
+            <Button type="submit" variant="primary" disabled={submit.isPending}>
+              {submit.isPending ? (
+                <>
+                  <LoaderCircle className="motion-safe:animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  Submit ticket
+                  <ArrowUp />
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+        {error && (
+          <p role="alert" className="mt-3 text-[var(--failure)]">
+            {error}
+          </p>
+        )}
+        <div id="privacy" className="privacy">
+          <LockKeyhole />
+          <span>
+            Demo workspace · Keep credentials and personal data out of tickets.
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

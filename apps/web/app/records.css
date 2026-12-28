@@ -114,3 +114,37 @@
     gap: 18px;
   }
 }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+.filters label {
+  flex: 1 1 165px;
+}
+.filters select {
+  margin-left: auto;
+}
+.records select {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 9px;
+  border-radius: 8px;
+  max-width: 100%;
+  font-size: 14px;
+}
+.records section {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .filters select {
+    width: 100%;
+  }
+  .records select {
+    font-size: 16px;
+  }
+}

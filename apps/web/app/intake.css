@@ -159,3 +159,33 @@
     width: 15px;
   }
 }
+
+.ticketExtras {
+  border-top: 1px solid var(--border);
+  margin: 0 20px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.ticketExtras summary {
+  padding: 10px 0;
+}
+.ticketExtras label {
+  display: block;
+  margin: 8px auto 14px;
+}
+.editor .ticketExtras textarea {
+  border: 1px solid var(--border);
+  min-height: 70px;
+  font-size: 14px;
+  padding: 10px 12px;
+  color: var(--foreground);
+  margin-top: 6px;
+}
+@media (max-width: 600px) {
+  .editor .ticketExtras textarea {
+    font-size: 16px;
+  }
+  .ticketExtras {
+    margin: 0 15px;
+  }
+}

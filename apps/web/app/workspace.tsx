@@ -135,7 +135,7 @@ export function Account() {
           </p>
         )}
         <Button variant="primary" disabled={checking}>
-          {checking ? "Checking?" : "Use token"}
+          {checking ? "Checking access..." : "Use token"}
         </Button>
       </form>
     </Modal>

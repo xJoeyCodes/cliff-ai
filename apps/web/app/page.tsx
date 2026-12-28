@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { ApiError, fetchRecord, receipt } from "./client";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,32 +19,31 @@ const guide =
   "Steps to reproduce:\n1. \n\nExpected result:\n\nActual result:\n";
 export default function Intake() {
   const [description, update] = useState("");
+  const [expected, setExpected] = useState("");
+  const [context, setContext] = useState("");
   const [error, setError] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
   const { token, notify } = useSession();
   const cache = useQueryClient();
   const submit = useMutation({
     mutationFn: async (description: string) => {
-      const response = await fetch("/api/tickets", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: "Bearer " + token } : {}),
-        },
-        body: JSON.stringify({ description }),
-      });
-      if (!response.ok)
+      try {
+        return (
+          await fetchRecord("tickets", receipt, token, undefined, {
+            description,
+          })
+        ).id;
+      } catch (error) {
         throw new Error(
-          response.status === 401
-            ? "Check your access token or sign out to submit."
-            : "Could not save ticket. Check the API and try again.",
+          error instanceof ApiError && error.status === 401
+            ? "Check your token or sign out to submit."
+            : "Could not save ticket. Check the inbox before retrying.",
         );
-      const result = await response.json();
-      if (!result.id)
-        throw new Error("Missing receipt. Check the inbox before retrying.");
-      return result.id as string;
+      }
     },
     onSuccess: (id) => {
+      setExpected("");
+      setContext("");
       update("");
       notify("Ticket saved · " + id);
       cache.invalidateQueries({
@@ -71,6 +72,11 @@ export default function Intake() {
         {submit.isSuccess && !description && (
           <p className="receipt">
             Last receipt <code>{submit.data}</code>
+            {token && (
+              <Link className="ml-3 underline" href={"/inbox/" + submit.data}>
+                Open ticket
+              </Link>
+            )}
           </p>
         )}
         <form
@@ -78,6 +84,21 @@ export default function Intake() {
           onSubmit={(event) => {
             event.preventDefault();
             const value = description.trim();
+            const body = [
+              value,
+              expected.trim() && "Expected behavior: " + expected.trim(),
+              context.trim() && "Context: " + context.trim(),
+            ]
+              .filter(Boolean)
+              .join("\n\n");
+            if (body.length > 8000) {
+              setError(
+                "Shorten your ticket by " +
+                  (body.length - 8000) +
+                  " characters.",
+              );
+              return;
+            }
             if (!value || value === guide.trim()) {
               setError("Add a description of the issue.");
               field.current?.focus();
@@ -85,7 +106,7 @@ export default function Intake() {
             }
             if (!submit.isPending) {
               setError("");
-              submit.mutate(value);
+              submit.mutate(body);
             }
           }}
         >
@@ -105,6 +126,28 @@ export default function Intake() {
             aria-invalid={!!error}
             aria-describedby={error ? "privacy intake-error" : "privacy"}
           />
+          <details className="ticketExtras">
+            <summary>Expected behavior and context</summary>
+            <label>
+              Expected behavior
+              <textarea
+                value={expected}
+                maxLength={4000}
+                disabled={submit.isPending}
+                onChange={(e) => setExpected(e.target.value)}
+              />
+            </label>
+            <label>
+              Relevant context
+              <textarea
+                placeholder="Steps, app version or environment"
+                value={context}
+                maxLength={4000}
+                disabled={submit.isPending}
+                onChange={(e) => setContext(e.target.value)}
+              />
+            </label>
+          </details>
           <div className="actions">
             {!description || description === guide ? (
               <Button

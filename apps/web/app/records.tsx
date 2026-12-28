@@ -1,12 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import {
-  useQuery,
-  useQueryClient,
-  useQueries,
-  type UseQueryResult,
-} from "@tanstack/react-query";
+import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { ChevronRight, RefreshCw, Search } from "lucide-react";
 import { Account, ThemeButton, useSession } from "./workspace";
 import {
@@ -22,86 +17,20 @@ import {
 } from "./ui";
 import "./records.css";
 
-type Ticket = {
-  id: string;
-  description: string;
-  created: string;
-  author: string;
-  investigations: Run[];
-};
-type Run = {
-  id: string;
-  state: string;
-  created: string;
-  scope: string;
-  ticket: string;
-  reason?: string;
-  stage?: string;
-  simulated?: boolean;
-};
-type Release = {
-  id: string;
-  state: string;
-  created: string;
-  run: string;
-  candidate: string;
-};
-type Evidence = {
-  tools: {
-    operation: string;
-    output: string;
-    classification: string;
-    exit_code: number;
-  }[];
-};
-type Review = {
-  stage: string;
-  verified: boolean;
-  report: {
-    proposed_causes: { cause: string; path: string }[];
-    proposed_edits: { summary: string; risk: string }[];
-  };
-  change: {
-    baseline: string;
-    revision: string;
-    digest: string;
-    proof: string;
-    diff: string;
-  };
-};
-async function request<T>(
-  path: string,
-  token: string,
-  signal: AbortSignal,
-): Promise<T> {
-  const r = await fetch("/api/" + path, {
-    signal,
-    cache: "no-store",
-    headers: { Authorization: "Bearer " + token },
-  });
-  if (!r.ok)
-    throw new Error(
-      r.status === 401
-        ? "Sign out and enter a valid operator token."
-        : r.status === 403
-          ? "Engineer access required."
-          : r.status === 409
-            ? "This investigation has no matching evidence yet."
-            : r.status === 404
-              ? "This record could not be found."
-              : "The API is unavailable. Check your connection.",
-    );
-  return r.json();
-}
-function useRecord<T>(path: string, watch = false): UseQueryResult<T, Error> {
-  const { token } = useSession();
-  return useQuery<T>({
-    queryKey: [path],
-    enabled: !!token,
-    refetchInterval: watch ? 8000 : false,
-    queryFn: ({ signal }) => request<T>(path, token, signal),
-  });
-}
+import {
+  useData as useRecord,
+  ticket as ticketSchema,
+  run as runSchema,
+  review as reviewSchema,
+  evidence as evidenceSchema,
+  tests as testsSchema,
+  release as releaseSchema,
+  type Run,
+  pretty,
+  pending,
+} from "./client";
+import { Begin } from "./intents";
+import { z } from "zod";
 function Result<T>({
   query,
   children,
@@ -157,136 +86,159 @@ function Row({
   );
 }
 function List({ area }: { area: string }) {
-  const [offset, setOffset] = useState(0);
-  const query = useRecord<Ticket[]>("tickets?offset=" + offset);
-  return (
-    <Result query={query}>
-      {(data) => (
-        <Queue
-          key={offset}
-          data={data}
-          area={area}
-          offset={offset}
-          move={setOffset}
-        />
-      )}
-    </Result>
-  );
-}
-
-function Queue({
-  data,
-  area,
-  offset,
-  move,
-}: {
-  data: Ticket[];
-  area: string;
-  offset: number;
-  move: (n: number) => void;
-}) {
   const [term, setTerm] = useState("");
-  const { token } = useSession();
-  const size = area === "inbox" ? 100 : 10;
-  const page = data.slice(0, size);
-  const details = useQueries({
-    queries:
-      area === "inbox"
-        ? []
-        : page.map((item) => {
-            const path = "tickets/" + item.id;
-            return {
-              queryKey: [path],
-              queryFn: ({ signal }: { signal: AbortSignal }) =>
-                request<Ticket>(path, token, signal),
-            };
-          }),
-  });
-  const failed = details.find((q) => q.isError);
-  const search = term.trim().toLowerCase();
-  const rows = page
-    .flatMap<{
-      label: string;
-      path: string;
-      state: string;
-      created: string;
-      id: string;
-    }>((ticket, i) => {
-      if (area === "inbox")
-        return [
-          {
-            ...ticket,
-            label: ticket.description,
-            path: "/inbox/" + ticket.id,
-            state: "received",
-          },
-        ];
-      return (details[i].data?.investigations ?? [])
-        .filter((r) =>
-          area === "reviews"
-            ? r.state === "awaiting_engineer_review"
-            : !!r.scope,
-        )
-        .map((run) => ({
-          ...run,
-          label: ticket.description,
-          path: "/" + area + "/" + run.id,
-        }));
-    })
-    .filter((row) => (row.label + " " + row.id).toLowerCase().includes(search));
+  const [search, apply] = useState("");
+  const [filter, setFilter] = useState("");
+  const [offset, move] = useState(0);
+  const path =
+    "tickets?offset=" +
+    offset +
+    (search ? "&q=" + encodeURIComponent(search) : "") +
+    (area === "inbox" ? "" : "&queue=" + area);
+  const feed = useRecord(path, z.array(ticketSchema), true, true);
   return (
     <>
-      <label className="my-6 flex max-w-sm items-center gap-2 rounded-control border bg-surface px-3 text-muted">
-        <Search />
-        <input
-          type="search"
-          aria-label="Filter current page"
-          className="border-0! py-2! text-ink"
-          placeholder="Filter this page by description or ID"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-        />
-      </label>
-      {failed ? (
-        <Notice title="Unable to load" retry={() => failed.refetch()}>
-          {failed.error?.message}
-        </Notice>
-      ) : details.some((q) => q.isPending) ? (
-        <Loading />
-      ) : rows.length ? (
-        <div className="divide-y border-y">
-          {rows.map((item) => (
-            <Row key={item.id} {...item} />
-          ))}
-        </div>
-      ) : (
-        <Notice title={search ? "No matches" : "No " + area + " on this page"}>
-          {!data.length ? (
-            <Link href="/" className="text-accent hover:underline">
-              New ticket
-            </Link>
-          ) : search ? (
-            "Try another description or ID."
-          ) : area === "reviews" ? (
-            "Candidates appear here when ready for review."
-          ) : (
-            "An engineer can start an investigation from the operator API."
-          )}
-        </Notice>
-      )}
-      <div className="mt-6 flex justify-between">
-        {offset > 0 && (
-          <Button onClick={() => move(offset - size)}>Previous</Button>
-        )}
-        {data.length >= size && (
-          <Button onClick={() => move(offset + size)}>Next</Button>
-        )}
-      </div>
+      <form
+        className="filters"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          move(0);
+          apply(term.trim());
+          setFilter("");
+        }}
+      >
+        <label className="flex items-center gap-2 border rounded-control bg-surface min-w-0 px-3">
+          <Search />
+          <input
+            type="search"
+            aria-label="Find tickets"
+            className="min-w-0 border-0!"
+            maxLength={160}
+            placeholder="Search by description or ID"
+            value={term}
+            onChange={(e) => {
+              setTerm(e.target.value);
+              if (!e.target.value) {
+                apply("");
+                move(0);
+              }
+            }}
+          />
+        </label>
+        <Button variant="outline">Search</Button>
+        <select
+          aria-label="Status on current page"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="">All statuses on page</option>
+          {Array.from(
+            new Set([
+              ...(feed.data ?? []).flatMap((t) =>
+                t.investigations.map((r) => r.state),
+              ),
+              filter,
+            ]),
+          )
+            .filter(Boolean)
+            .map((state) => (
+              <option key={state} value={state}>
+                {pretty(state)}
+              </option>
+            ))}
+        </select>
+      </form>
+      <Result query={feed}>
+        {(items) => {
+          const rows = items
+            .flatMap<{
+              label: string;
+              path: string;
+              id: string;
+              state: string;
+              created: string;
+            }>((t) => {
+              const runs = t.investigations
+                .slice()
+                .sort((a, b) => b.created.localeCompare(a.created));
+              if (area === "inbox")
+                return [
+                  {
+                    id: t.id,
+                    state: runs[0]?.state ?? "received",
+                    label: t.description,
+                    created: t.created,
+                    path: "/inbox/" + t.id,
+                  },
+                ];
+              return runs
+                .filter((r) =>
+                  area === "reviews" ? r.state === pending : !!r.scope,
+                )
+                .map((r) => ({
+                  ...r,
+                  label: t.description,
+                  path: "/" + area + "/" + r.id,
+                }));
+            })
+            .filter((r) => !filter || r.state === filter);
+          return (
+            <>
+              {rows.length ? (
+                <div className="divide-y border-y">
+                  {rows.map((row) => (
+                    <Row {...row} key={row.id} />
+                  ))}
+                </div>
+              ) : (
+                <Notice
+                  title={
+                    filter || search
+                      ? "No matches"
+                      : area === "reviews"
+                        ? "No changes awaiting review"
+                        : "No " + area + " records"
+                  }
+                >
+                  {filter || search ? (
+                    <Button
+                      onClick={() => {
+                        move(0);
+                        apply("");
+                        setTerm("");
+                        setFilter("");
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  ) : (
+                    <Link
+                      href={area === "inbox" ? "/" : "/inbox"}
+                      className="text-accent"
+                    >
+                      {area === "inbox" ? "New ticket" : "Open inbox"}
+                    </Link>
+                  )}
+                </Notice>
+              )}
+              <div className="mt-6 flex justify-between">
+                {offset > 0 && (
+                  <Button onClick={() => move(offset - 100)}>Previous</Button>
+                )}
+                {items.length === 100 && (
+                  <Button onClick={() => move(offset + 100)}>Next</Button>
+                )}
+              </div>
+            </>
+          );
+        }}
+      </Result>
     </>
   );
 }
 function TicketView({ id }: { id: string }) {
-  const ticket = useRecord<Ticket>("tickets/" + id, true);
+  const ticket = useRecord("tickets/" + id, ticketSchema, true);
   return (
     <Result query={ticket}>
       {(item) => (
@@ -296,6 +248,7 @@ function TicketView({ id }: { id: string }) {
               {item.description}
             </p>
           </Section>
+          <Begin ticket={item} />
           <Section title="Investigations">
             {item.investigations.map((run) => (
               <Row
@@ -312,7 +265,7 @@ function TicketView({ id }: { id: string }) {
   );
 }
 function ReviewView({ id }: { id: string }) {
-  const review = useRecord<Review>("investigations/" + id + "/review");
+  const review = useRecord("investigations/" + id + "/review", reviewSchema);
   const [expanded, expand] = useState(false);
   return (
     <Result query={review}>
@@ -370,8 +323,10 @@ function ReviewView({ id }: { id: string }) {
   );
 }
 function Observations({ id }: { id: string }) {
-  const evidence = useRecord<Evidence>(
+  const evidence = useRecord(
     "investigations/" + id + "/evidence",
+    evidenceSchema,
+    true,
     true,
   );
   return (
@@ -392,9 +347,7 @@ function Observations({ id }: { id: string }) {
   );
 }
 function Checks({ id }: { id: string }) {
-  const results = useRecord<
-    { position: number; observation: Evidence["tools"][number] }[]
-  >("investigations/" + id + "/tests");
+  const results = useRecord("investigations/" + id + "/tests", testsSchema);
   return (
     <Result query={results}>
       {(rows) =>
@@ -417,7 +370,7 @@ function Checks({ id }: { id: string }) {
 }
 
 function Report({ item, review }: { item: Run; review: boolean }) {
-  const source = useRecord<Ticket>("tickets/" + item.ticket);
+  const source = useRecord("tickets/" + item.ticket, ticketSchema);
   return (
     <div className="caseLayout">
       <div className="min-w-0">
@@ -489,7 +442,7 @@ function Report({ item, review }: { item: Run; review: boolean }) {
   );
 }
 function Investigation({ id, review }: { id: string; review: boolean }) {
-  const run = useRecord<Run>("investigations/" + id, true);
+  const run = useRecord("investigations/" + id, runSchema, true, true);
   return (
     <Result query={run}>
       {(item) => <Report item={item} review={review} />}
@@ -497,7 +450,7 @@ function Investigation({ id, review }: { id: string; review: boolean }) {
   );
 }
 function Releases({ id }: { id?: string }) {
-  const releases = useRecord<Release[]>("releases", true);
+  const releases = useRecord("releases", z.array(releaseSchema), true, true);
   return (
     <Result query={releases}>
       {(list) => {

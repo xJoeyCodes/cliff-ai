@@ -206,3 +206,82 @@ def test_tamper(client, monkeypatch):
     with db.write(main.engine) as conn:
         conn.execute(db.results.delete())
     assert client.post(path + "/releases", headers=ENGINEER, json=change).status_code == 409
+
+
+def test_stale_and_concurrent(client, monkeypatch):
+    from apps.api import mercury
+
+    first, a = candidate(client, monkeypatch)
+    second, b = candidate(client, monkeypatch)
+    approve(client, first, a)
+    approve(client, second, b)
+    original = mercury.promote
+    pause = Event()
+
+    def slow(*args):
+        pause.wait(10)
+        original(*args)
+
+    monkeypatch.setattr(mercury, "promote", slow)
+    try:
+        response = client.post(first + "/releases", headers=ENGINEER, json=a)
+        assert response.status_code == 202
+        assert client.post(second + "/releases", headers=ENGINEER, json=b).status_code == 409
+    finally:
+        pause.set()
+    stream = client.get("/releases/" + response.json()["id"] + "/events", headers=ENGINEER)
+    assert "verified" in stream.text, stream.text
+    assert client.get(second, headers=ENGINEER).json()["state"] == "approval_invalidated"
+    assert client.post(second + "/releases", headers=ENGINEER, json=b).status_code == 409
+
+
+def test_redaction_and_denial(client, monkeypatch):
+    from apps.api import store as db
+
+    secret = ENGINEER["Authorization"][7:]
+    response = client.post(
+        "/tickets", headers=SUPPORT, json={"description": "login broken " + secret}
+    )
+    assert secret not in response.text
+    item = client.get("/tickets/" + response.json()["id"], headers=SUPPORT).json()
+    assert item["author"] == "support" and secret not in str(item)
+    path, change = candidate(client, monkeypatch)
+    with db.write(main.engine) as conn:
+        conn.execute(db.candidates.update().values(diff="edited"))
+    assert (
+        client.post(
+            path + "/review", headers=ENGINEER, json=dict(**change, decision="approve")
+        ).status_code
+        == 409
+    )
+    rejected = client.post(
+        path + "/review", headers=ENGINEER, json=dict(**change, decision="reject", comment="unsafe")
+    )
+    assert rejected.status_code == 201
+    assert client.post(path + "/releases", headers=ENGINEER, json=change).status_code == 409
+
+
+def test_untrusted_result(client, monkeypatch):
+    from apps.api import store as db
+    from apps.api.review import binding
+
+    path, change = candidate(client, monkeypatch)
+    key = path.split("/")[-1]
+    with db.write(main.engine) as conn:
+        record = main.snapshot(conn, key)
+        record.simulated = True
+        conn.execute(
+            db.runs.update().where(db.runs.c.id == key).values(snapshot=record.model_dump_json())
+        )
+        conn.execute(
+            db.candidates.update()
+            .where(db.candidates.c.id == key)
+            .values(proof=execution.proof(record))
+        )
+        change = binding(db.row(conn, db.candidates, key)).model_dump()
+    assert (
+        client.post(
+            path + "/review", headers=ENGINEER, json=dict(**change, decision="approve")
+        ).status_code
+        == 409
+    )

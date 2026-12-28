@@ -174,6 +174,18 @@ def promote(engine, slot, rid, expected):
                 )
                 review.ensure(result.rowcount == 1)
                 db.emit(conn, rid, "health", "passed")
+                # Other approvals still refer to the previous baseline. Keep decisions for audit.
+                for other in (
+                    conn.execute(sa.select(db.runs.c.id).where(db.runs.c.state == "approved"))
+                    .scalars()
+                    .all()
+                ):
+                    conn.execute(
+                        db.candidates.update()
+                        .where(db.candidates.c.id == other)
+                        .values(status="stale")
+                    )
+                    db.transition(conn, other, "approval_invalidated", terminal=True)
                 finish(conn, item, "verified", json.dumps(observed))
         except Exception:
             slot.active, slot.revision = previous

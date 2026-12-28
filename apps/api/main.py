@@ -26,6 +26,7 @@ from sandbox.policy import Scope, digest
 
 engine = sa.create_engine(
     os.getenv("CLIFF_DATABASE_URL", "sqlite:///./cliff.db"),
+    hide_parameters=True,
     connect_args={"check_same_thread": False, "timeout": 10},
 )
 
@@ -79,6 +80,8 @@ def read():
 
 
 def get(conn, table, key):
+    if isinstance(key, str) and not re.fullmatch("[a-f0-9]{32}", key):
+        raise HTTPException(404, "unknown_record")
     found = db.row(conn, table, key)
     if found is None:
         raise HTTPException(404, "unknown_record")
@@ -137,6 +140,9 @@ class Status(Receipt):
     created: str
     reason: str | None = None
     investigation: str | None = None
+    stage: str | None = None
+    usage: dict[str, int | float] | None = None
+    simulated: bool | None = None
 
 
 class Detail(BaseModel):
@@ -182,7 +188,14 @@ class Audit(BaseModel):
 
 def status(item):
     snapshot = json.loads(item.snapshot)
-    return Status(**item, reason=snapshot.get("failure"), investigation=snapshot.get("id"))
+    return Status(
+        **item,
+        reason=snapshot.get("failure"),
+        investigation=snapshot.get("id"),
+        stage=snapshot.get("stage"),
+        usage=snapshot.get("usage"),
+        simulated=snapshot.get("simulated"),
+    )
 
 
 def snapshot(conn, key):
@@ -200,10 +213,13 @@ def health() -> dict[str, str]:
 
 
 @app.post("/tickets", status_code=201)
-def submit(ticket: Ticket) -> Investigation:
+def submit(
+    ticket: Ticket, auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None
+) -> Investigation:
+    author = identity(auth) if auth else "intake"
     ticket = Ticket(description=clean(ticket.description))
     with db.write(engine) as conn:
-        key = db.create(conn, ticket.description, "intake")
+        key = db.create(conn, ticket.description, author)
     return Investigation(id=key, ticket=ticket, state="triaging")
 
 
@@ -379,7 +395,7 @@ def events(key, cursor=0):
                 cursor = item.id
                 body = json.dumps(dict(item._mapping))
                 yield f"id: {cursor}\nevent: {item.kind}\ndata: {body}\n\n"
-                if item.terminal:
+                if item.terminal and item == entries[-1] and len(entries) < 100:
                     return
             if entries:
                 idle = 0
@@ -403,12 +419,21 @@ def subscribe(target, key, cursor):
             require(re.fullmatch("[0-9]{1,18}", cursor))
             entry = get(conn, db.feed, int(cursor))
             require(entry.topic == key)
-            if entry.terminal:
+            if entry.terminal and not conn.scalar(
+                sa.select(db.feed.c.id).where(db.feed.c.topic == key, db.feed.c.id > entry.id)
+            ):
                 return Response(status_code=204)
     return events(key, int(cursor or 0))
 
 
-@app.get("/investigations/{key}/events", response_class=StreamingResponse)
+@app.get(
+    "/investigations/{key}/events",
+    response_class=StreamingResponse,
+    responses={
+        200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}},
+        204: {"description": "Terminal cursor"},
+    },
+)
 def activity(
     key: str,
     last_event_id: Annotated[str | None, Header()] = None,
@@ -422,6 +447,8 @@ def activity(
 
 @app.exception_handler(review.Denied)
 async def denied(request, exc):
+    with db.write(engine) as conn:
+        db.log(conn, "engineer", "verification_denied", request.path_params.get("key", "")[:32])
     return JSONResponse({"error": "unverified_or_stale"}, status_code=409)
 
 
@@ -454,7 +481,8 @@ def review_case(key: str, actor: Engineer) -> Review:
         decision = db.row(conn, db.decisions, key)
         try:
             review.verified(conn, key, review.binding(item))
-            valid = True
+            pointer = db.row(conn, db.live, "mercury")
+            valid = not pointer or pointer.run in ("", key)
         except review.Denied:
             valid = False
         return Review(
@@ -544,7 +572,14 @@ def release_info(key: str, actor: Engineer) -> ReleaseInfo:
         return ReleaseInfo(**get(conn, db.releases, key))
 
 
-@app.get("/releases/{key}/events", response_class=StreamingResponse)
+@app.get(
+    "/releases/{key}/events",
+    response_class=StreamingResponse,
+    responses={
+        200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}},
+        204: {"description": "Terminal cursor"},
+    },
+)
 def release_events(
     key: str, actor: Engineer, last_event_id: Annotated[str | None, Header()] = None
 ):

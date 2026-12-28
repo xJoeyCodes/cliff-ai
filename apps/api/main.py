@@ -1,3 +1,5 @@
+from apps.api import review
+from apps.api.execution import canonical
 import asyncio
 import hmac
 import json
@@ -411,3 +413,90 @@ def activity(
         get(conn, db.runs, key)
     identity(auth)
     return subscribe(db.runs, key, last_event_id)
+
+
+@app.exception_handler(review.Denied)
+async def denied(request, exc):
+    return JSONResponse({"error": "unverified_or_stale"}, status_code=409)
+
+
+class Record(BaseModel):
+    actor: str
+    decision: str
+    binding: review.Binding
+    created: str
+    comment: str
+
+
+class Review(BaseModel):
+    ticket: Ticket
+    scope: str
+    stage: str
+    report: dict
+    change: Diff
+    verified: bool
+    decision: Record | None
+
+
+@app.get("/investigations/{key}/review")
+def review_case(key: str, actor: Engineer) -> Review:
+    from apps.api.investigator.bundle import summary
+
+    with read() as conn:
+        run = get(conn, db.runs, key)
+        case = snapshot(conn, key)
+        item = get(conn, db.candidates, key)
+        decision = db.row(conn, db.decisions, key)
+        try:
+            review.verified(conn, key, review.binding(item))
+            valid = True
+        except review.Denied:
+            valid = False
+        return Review(
+            ticket=Ticket(description=get(conn, db.tickets, run.ticket).description),
+            scope=run.scope,
+            stage=run.state,
+            report=summary(case),
+            change=Diff(**item),
+            verified=valid,
+            decision=Record(**{**decision, "binding": json.loads(decision.binding)})
+            if decision
+            else None,
+        )
+
+
+@app.post("/investigations/{key}/review", status_code=201)
+def decide(key: str, body: review.Decision, actor: Engineer) -> Record:
+    with db.write(engine) as conn:
+        run = get(conn, db.runs, key)
+        candidate = get(conn, db.candidates, key)
+        require(
+            run.state == "awaiting_engineer_review"
+            and candidate.status == "pending"
+            and not db.row(conn, db.decisions, key)
+        )
+        bound = review.binding(candidate)
+        require(bound.model_dump() == body.model_dump(include=set(review.Binding.model_fields)))
+        outcome = "rejected"
+        if body.decision == "approve":
+            review.verified(conn, key, bound)
+            active = db.row(conn, db.live, "mercury")
+            require(not active or active.revision == digest(review.fixture()["shop.py"]))
+            outcome = "approved"
+        record = Record(
+            actor=actor,
+            decision=body.decision,
+            created=db.now(),
+            comment=clean(body.comment),
+            binding=bound,
+        )
+        conn.execute(
+            db.decisions.insert().values(
+                id=key,
+                **record.model_dump(exclude={"binding"}),
+                binding=canonical(bound.model_dump()),
+            )
+        )
+        conn.execute(db.candidates.update().where(db.candidates.c.id == key).values(status=outcome))
+        db.transition(conn, key, outcome, actor, terminal=True)
+        return record

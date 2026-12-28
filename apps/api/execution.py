@@ -34,7 +34,7 @@ def records(case):
 
 
 def proof(case):
-    return digest(canonical(case.model_dump()).encode())
+    return digest(canonical(Case.model_validate_json(case.model_dump_json()).model_dump()).encode())
 
 
 class Recorder:

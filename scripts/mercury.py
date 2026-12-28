@@ -1,7 +1,6 @@
 """Export only reviewed Mercury files into a new disposable directory."""
 
 import subprocess
-import sys
 from pathlib import Path
 from tempfile import mkdtemp
 

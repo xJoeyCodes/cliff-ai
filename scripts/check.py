@@ -4,8 +4,18 @@ import subprocess
 import sys
 
 for args in (
-    ["ruff", "check", "apps/api", "packages", "tests", "apps/demo-app", "scripts"],
-    ["ruff", "format", "--check", "apps/api", "packages", "tests", "apps/demo-app", "scripts"],
+    ["ruff", "check", "apps/api", "packages", "tests", "apps/demo-app", "scripts", "sandbox"],
+    [
+        "ruff",
+        "format",
+        "--check",
+        "apps/api",
+        "packages",
+        "tests",
+        "apps/demo-app",
+        "scripts",
+        "sandbox",
+    ],
     ["pytest", "-q"],
     ["unittest", "discover", "-s", "apps/demo-app"],
 ):

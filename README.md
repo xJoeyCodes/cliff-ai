@@ -34,3 +34,5 @@ Open http://127.0.0.1:3000 and submit synthetic data. Use the returned ID with `
 - apps/demo-app is a small Python fixture. Run `docker compose run --rm --build sandbox` from root with Docker Compose v2. Only the fixture runs in Docker so local reload and database access stay simple.
 - tests holds backend checks. Browser tests live with their npm dependencies. evals contains example classification cases for future evaluation.
 - scripts contains cross-platform Python checks. See [architecture](docs/architecture.md), [design system](docs/design-system.md) and [contributor rules](AGENTS.md).
+
+See [Mercury](docs/mercury.md) for the independent shop, snapshot and test commands.

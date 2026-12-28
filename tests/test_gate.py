@@ -3,7 +3,13 @@ from hashlib import sha256
 
 from apps.api.gate import eligible
 from packages.contracts.models import (
-    Approval, Change, Evidence, Investigation, Patch, TestResult as Result, Ticket,
+    Approval,
+    Change,
+    Evidence,
+    Investigation,
+    Patch,
+    TestResult as Result,
+    Ticket,
 )
 
 
@@ -11,7 +17,9 @@ def test_exact_approval():
     change = Change(digest=sha256(b"edit").hexdigest(), baseline="a", candidate="b")
     case = Investigation(id="1", ticket=Ticket(description="bug"), state="awaiting_engineer_review")
     patch = Patch(change=change, diff="edit")
-    approval = Approval(engineer="sam", change=change, decision="approved", at=datetime.now(timezone.utc))
+    approval = Approval(
+        engineer="sam", change=change, decision="approved", at=datetime.now(timezone.utc)
+    )
     evidence = Evidence(investigation_id="1", artifact="log", summary="ok")
     checks = [
         Result(change=change, suite=suite, passed=True, evidence=evidence)

@@ -1,5 +1,4 @@
 from datetime import datetime
-from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,10 +20,19 @@ class Investigation(Record):
     id: str
     ticket: Ticket
     state: Literal[
-        "triaging", "needs_more_information", "not_a_software_defect",
-        "gathering_context", "initializing", "reproducing", "unable_to_reproduce",
-        "diagnosing", "patching", "validating", "investigation_failed",
-        "repair_validation_failed", "awaiting_engineer_review"
+        "triaging",
+        "needs_more_information",
+        "not_a_software_defect",
+        "gathering_context",
+        "initializing",
+        "reproducing",
+        "unable_to_reproduce",
+        "diagnosing",
+        "patching",
+        "validating",
+        "investigation_failed",
+        "repair_validation_failed",
+        "awaiting_engineer_review",
     ]
 
 
@@ -66,8 +74,15 @@ class Approval(Record):
 
 class Release(Record):
     change: Change
-    state: Literal["pending", "releasing", "released", "release_failed",
-                   "release_verification_failed", "verified", "rolled_back"]
+    state: Literal[
+        "pending",
+        "releasing",
+        "released",
+        "release_failed",
+        "release_verification_failed",
+        "verified",
+        "rolled_back",
+    ]
 
 
 class AuditEvent(Record):

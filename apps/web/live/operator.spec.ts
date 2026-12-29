@@ -30,7 +30,7 @@ test("authenticated intake, launch and replay through the real operator", async 
       page.locator("aside").first().getByRole("button", { name: "Sign out" }),
     ).toBeVisible({ timeout: 20000 });
   };
-  await page.goto("/");
+  await page.goto("/new");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/workspace-intake.png" });
   await page.setViewportSize({ width: 1360, height: 850 });

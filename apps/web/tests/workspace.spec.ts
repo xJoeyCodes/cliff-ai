@@ -10,9 +10,9 @@ test("mobile navigation, saved appearance and keyboard focus", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/new");
   await page.getByRole("button", { name: "Switch theme" }).click();
-  if (process.env.CLIFF_VISUAL_TEST && page.url().endsWith("/")) {
+  if (process.env.CLIFF_VISUAL_TEST && page.url().endsWith("/new")) {
     await page.screenshot({ path: "../../.venv/obsidian-small.png" });
   }
   await page.reload();
@@ -35,7 +35,7 @@ test("mobile navigation, saved appearance and keyboard focus", async ({
   await page.reload();
   await expect(still).toBeChecked();
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/new");
   await expect(page.locator(".core")).toHaveAttribute("data-visible", "");
   expect(
     await page
@@ -55,7 +55,7 @@ test("preserve a draft after network failure and prevent empty templates", async
   await page.route("**/api/tickets", (route) =>
     route.fulfill({ status: 503, json: { error: "service_failure" } }),
   );
-  await page.goto("/");
+  await page.goto("/new");
   const field = page.getByRole("textbox");
   await page.getByText("Use template").click();
   await page.getByText("Submit ticket").click();
@@ -210,7 +210,7 @@ test("engineer views evidence in an explicitly simulated case", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  if (process.env.CLIFF_VISUAL_TEST && page.url().endsWith("/")) {
+  if (process.env.CLIFF_VISUAL_TEST && page.url().endsWith("/new")) {
     await page.screenshot({ path: "../../.venv/obsidian-small.png" });
   }
   await page.reload();
@@ -222,7 +222,7 @@ test("Core remains static offscreen and under reduced motion", async ({
 }, info) => {
   await page.setViewportSize({ width: 1320, height: 830 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/new");
   const core = page.locator(".core");
   await expect(core).toHaveAttribute("data-visible", "");
   await expect(core).toHaveAttribute("data-phase", "idle");
@@ -342,7 +342,7 @@ test("sidebar opens every list and supports a direct reload", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 840 });
-  await page.goto("/");
+  await page.goto("/new");
   for (const area of [
     "inbox",
     "investigations",

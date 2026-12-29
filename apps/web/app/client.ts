@@ -1,4 +1,5 @@
 "use client";
+import { info as summary } from "./conversation";
 import { z } from "zod";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useSession } from "./workspace";
@@ -8,7 +9,7 @@ const s = z.string(),
   id = s.regex(/^[0-9a-f]{32}$/),
   datetime = s.pipe(z.string().refine((v) => Number.isFinite(Date.parse(v))));
 export const sessionInfo = z.object({
-  capability: z.enum(["engineer", "support", "preview"]),
+  capability: z.enum(["engineer", "support", "preview", "demo"]),
   scopes: z.array(s),
 });
 export const receipt = z.object({ id: s.min(1), state: s.optional() });
@@ -26,6 +27,7 @@ export const run = z.object({
 export const ticket = z.object({
   id,
   description: s,
+  conversation: summary.nullish(),
   created: datetime,
   investigations: z.array(run).default([]),
 });

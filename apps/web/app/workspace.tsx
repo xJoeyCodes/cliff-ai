@@ -214,7 +214,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
         e.preventDefault();
         const field = document.querySelector("textarea");
         if (field) field.focus();
-        else router.push("/#description");
+        else router.push("/new#description");
       }
     }
     window.addEventListener("keydown", shortcut);
@@ -246,9 +246,9 @@ export default function Workspace({ children }: { children: ReactNode }) {
           </header>
         )}
         <Link
-          href="/"
+          href="/new"
           className="nav compose"
-          aria-current={pathname === "/" ? "page" : undefined}
+          aria-current={pathname === "/new" ? "page" : undefined}
           onClick={() => document.querySelector("textarea")?.focus()}
         >
           <Plus />
@@ -257,7 +257,10 @@ export default function Workspace({ children }: { children: ReactNode }) {
             Alt N
           </kbd>
         </Link>
-        <nav aria-label="Workspace" className="mt-6 grid gap-1">
+        <div className="mt-6 mb-1 px-3 text-xs font-medium text-muted">
+          Mercury ? Engineering
+        </div>
+        <nav aria-label="Workspace" className="grid gap-1">
           {links.slice(0, -1).map(([href, label, Icon]) => (
             <Link
               key={href}
@@ -279,6 +282,9 @@ export default function Workspace({ children }: { children: ReactNode }) {
             <Settings2 />
             Settings
           </Link>
+          <Link className="nav" href="/">
+            Switch workspace
+          </Link>
           <div className="mt-2 border-t pt-3">
             {(!previewToken || session.token !== previewToken) && <Account />}
           </div>
@@ -286,6 +292,14 @@ export default function Workspace({ children }: { children: ReactNode }) {
       </div>
     );
   }
+  if (["/", "/shop", "/mercury"].includes(pathname))
+    return (
+      <Session.Provider value={{ token: "", notify, setSession }}>
+        <QueryClientProvider client={session.query}>
+          {children}
+        </QueryClientProvider>
+      </Session.Provider>
+    );
   return (
     <Session.Provider value={{ token: session.token, notify, setSession }}>
       <QueryClientProvider client={session.query}>
@@ -325,7 +339,9 @@ export default function Workspace({ children }: { children: ReactNode }) {
                     <PanelLeft />
                   </Button>
                 )}
-                <span className="text-muted">Workspace</span>
+                <Link className="text-muted" href="/">
+                  Mercury
+                </Link>
                 <ChevronRight className="opacity-50" />
                 <span className="font-medium">{current}</span>
               </div>

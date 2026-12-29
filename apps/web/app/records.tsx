@@ -1,7 +1,12 @@
 "use client";
 import { CliffCore } from "./core";
 import Link from "next/link";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { ChevronRight, RefreshCw, Search } from "lucide-react";
 import { Account, ThemeButton, useSession } from "./workspace";
@@ -35,6 +40,7 @@ import {
 import { Begin, Cancel } from "./intents";
 import { Timeline } from "./feed";
 import "./activity.css";
+import { Conversation, StatusLine, labels, time } from "./conversation";
 import { z } from "zod";
 function Result<T>({
   query,
@@ -121,6 +127,142 @@ function CorePreference() {
     </label>
   );
 }
+function Mailbox() {
+  const [search, find] = useState("");
+  const [category, pick] = useState("");
+  const [offset, move] = useState(0);
+  const feed = useRecord(
+    "tickets?offset=" +
+      offset +
+      (search ? "&q=" + encodeURIComponent(search) : ""),
+    z.array(ticketSchema),
+    true,
+  );
+  const cache = useQueryClient();
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!document.hidden)
+        void cache.invalidateQueries({
+          predicate: (q) => String(q.queryKey[0]).startsWith("tickets?offset="),
+        });
+    }, 3000);
+    return () => clearInterval(id);
+  }, [cache]);
+  return (
+    <>
+      <div className="inboxFilters">
+        <label>
+          <Search size={16} />
+          <input
+            type="search"
+            aria-label="Search inbox"
+            placeholder="Search reports and IDs"
+            maxLength={160}
+            value={search}
+            onChange={(e) => {
+              move(0);
+              find(e.target.value);
+            }}
+          />
+        </label>
+        <select
+          value={category}
+          aria-label="Inbox filter"
+          onChange={(e) => {
+            move(0);
+            pick(e.target.value);
+          }}
+        >
+          <option value="">All tickets</option>
+          <option value="customer">Needs a reply</option>
+          <option value="feature">Feature requests</option>
+          <option value="problem">Problems</option>
+          <option value="question">Questions</option>
+          <option value="feedback">Feedback</option>
+          <option value="resolved">Resolved</option>
+        </select>
+      </div>
+      <Result query={feed}>
+        {(items) => {
+          const filtered = items
+            .filter((t) => {
+              const m = t.conversation;
+              if (!category) return true;
+              if (category === "customer")
+                return (
+                  m?.sender === "customer" &&
+                  !["declined", "resolved"].includes(m.status)
+                );
+              return m?.kind === category || m?.status === category;
+            })
+            .sort((a, b) =>
+              (b.conversation?.updated ?? b.created).localeCompare(
+                a.conversation?.updated ?? a.created,
+              ),
+            );
+          return (
+            <>
+              <div className="divide-y border-y">
+                {filtered.map((t) => {
+                  const m = t.conversation;
+                  return m ? (
+                    <Link
+                      key={t.id}
+                      className="record envelope"
+                      href={"/inbox/" + t.id}
+                    >
+                      <span className="initialChip" aria-hidden>
+                        {m.author.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="fromLine">
+                          <span>{m.author}</span> ? {labels[m.kind]} ?{" "}
+                          {m.sender === "customer"
+                            ? "Customer message"
+                            : "Team replied"}
+                        </div>
+                        <strong className="truncate block">{m.subject}</strong>
+                        <p className="truncate text-muted">{m.last}</p>
+                      </div>
+                      <div className="mailTag">
+                        <time>{time(m.updated)}</time>
+                        <StatusLine item={m} />
+                      </div>
+                    </Link>
+                  ) : (
+                    <Row
+                      key={t.id}
+                      id={t.id}
+                      label={t.description}
+                      path={"/inbox/" + t.id}
+                      state={t.investigations.at(-1)?.state ?? "received"}
+                      created={t.created}
+                    />
+                  );
+                })}
+              </div>
+              {!filtered.length && (
+                <div className="py-10 text-muted">
+                  {search || category
+                    ? "No matches on this page."
+                    : "Your inbox is clear. New Mercury requests will appear here."}
+                </div>
+              )}
+              <div className="mt-4 flex gap-4">
+                {offset > 0 && (
+                  <Button onClick={() => move(offset - 100)}>Previous</Button>
+                )}
+                {items.length === 100 && (
+                  <Button onClick={() => move(offset + 100)}>Next</Button>
+                )}
+              </div>
+            </>
+          );
+        }}
+      </Result>
+    </>
+  );
+}
 function List({ area }: { area: string }) {
   const [term, setTerm] = useState("");
   const [search, apply] = useState("");
@@ -130,7 +272,8 @@ function List({ area }: { area: string }) {
     "tickets?offset=" +
     offset +
     (search ? "&q=" + encodeURIComponent(search) : "") +
-    (area === "inbox" ? "" : "&queue=" + area);
+    "&queue=" +
+    area;
   const feed = useRecord(path, z.array(ticketSchema), true, true);
   return (
     <>
@@ -198,16 +341,6 @@ function List({ area }: { area: string }) {
               const runs = t.investigations
                 .slice()
                 .sort((a, b) => b.created.localeCompare(a.created));
-              if (area === "inbox")
-                return [
-                  {
-                    id: t.id,
-                    state: runs[0]?.state ?? "received",
-                    label: t.description,
-                    created: t.created,
-                    path: "/inbox/" + t.id,
-                  },
-                ];
               return runs
                 .filter((r) =>
                   area === "reviews"
@@ -251,11 +384,8 @@ function List({ area }: { area: string }) {
                       Clear filters
                     </Button>
                   ) : (
-                    <Link
-                      href={area === "inbox" ? "/" : "/inbox"}
-                      className="text-accent"
-                    >
-                      {area === "inbox" ? "New ticket" : "Open inbox"}
+                    <Link href="/inbox" className="text-accent">
+                      Open inbox
                     </Link>
                   )}
                 </Notice>
@@ -276,17 +406,59 @@ function List({ area }: { area: string }) {
   );
 }
 function TicketView({ id }: { id: string }) {
-  const ticket = useRecord("tickets/" + id, ticketSchema, true);
+  const ticket = useRecord("tickets/" + id, ticketSchema, true, true);
   return (
     <Result query={ticket}>
       {(item) => (
         <>
-          <Section title="Customer report">
-            <p className="whitespace-pre-wrap text-[15px]">
-              {item.description}
-            </p>
-          </Section>
-          <Begin ticket={item} />
+          {item.conversation ? (
+            <>
+              <div className="teamCase">
+                <div className="teamMail">
+                  <Conversation team key={id} id={id} />
+                </div>
+                <aside className="workbench">
+                  <h2>Engineering work</h2>
+                  <p className="text-muted text-[13px]">
+                    Mercury / @{item.conversation.author}
+                  </p>
+                  {item.conversation.kind === "feature" &&
+                  ["proposed", "deferred"].includes(
+                    item.conversation.status,
+                  ) ? (
+                    <p>
+                      Use the reply menu to decide whether this request belongs
+                      on the roadmap. Accepting it records a planning decision
+                      only.
+                    </p>
+                  ) : ["waiting", "resolved", "declined"].includes(
+                      item.conversation.status,
+                    ) ? (
+                    <p>Waiting for a customer reply or a change of status.</p>
+                  ) : (
+                    <Begin ticket={item} />
+                  )}
+                  {item.investigations.some((run) => run.scope) && (
+                    <Link
+                      className="text-accent"
+                      href={"/investigations/" + item.investigations.at(-1)?.id}
+                    >
+                      Open investigation ?
+                    </Link>
+                  )}
+                </aside>
+              </div>
+            </>
+          ) : (
+            <>
+              <Section title="Customer report">
+                <p className="whitespace-pre-wrap text-[15px]">
+                  {item.description}
+                </p>
+              </Section>
+              <Begin ticket={item} />
+            </>
+          )}
           <Section title="Investigations">
             {item.investigations.map((run) => (
               <Row
@@ -567,7 +739,7 @@ export function Records({ area, id }: { area: string; id?: string }) {
   const { token } = useSession();
   const cache = useQueryClient();
   return (
-    <div className="records">
+    <div className={area === "inbox" && id ? "records withDesk" : "records"}>
       <header className="flex items-center justify-between gap-4">
         <h1>
           {id
@@ -610,6 +782,8 @@ export function Records({ area, id }: { area: string; id?: string }) {
         </Notice>
       ) : area === "releases" ? (
         <History id={id} />
+      ) : area === "inbox" && !id ? (
+        <Mailbox />
       ) : !id ? (
         <List area={area} />
       ) : area === "inbox" ? (

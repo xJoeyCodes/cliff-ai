@@ -188,13 +188,14 @@ class SandboxManager:
     def _execute(self, call):
         op = call.operation
         if op == "list_files":
-            return list(self.files)
+            return [name for name in self.files if name in ("shop.py", "index.html")]
         if op == "read_file":
             return self.files[call.path].decode()
         if op == "search_code":
             return [
                 (name, i, line[:200])
                 for name, data in self.files.items()
+                if name in ("shop.py", "index.html")
                 for i, line in enumerate(data.decode().splitlines(), 1)
                 if call.query in line
             ][:40]

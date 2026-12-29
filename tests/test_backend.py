@@ -112,6 +112,11 @@ class Complete:
 
 
 def candidate(client, monkeypatch):
+    # Load the trusted Git snapshot outside the asynchronous worker deadline.
+    # A cold Git process on a busy Windows host can dominate the entire wait.
+    from apps.api import review
+
+    review.fixture()
     monkeypatch.setattr(execution, "factory", Complete)
     key = intake(client)
     response = client.post(

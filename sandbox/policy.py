@@ -1,11 +1,12 @@
 import difflib
 import hashlib
+import io
 import re
 import subprocess
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-File = Literal["shop.py", "index.html", "test_shop.py"]
+File = Literal["shop.py", "index.html"]
 Route = Literal[
     "/", "/shop", "/cart/Field%20notebook", "/checkout/studio", "/checkout/depot", "/reset"
 ]
@@ -19,17 +20,34 @@ def digest(data: bytes):
 def baseline(revision: str):
     if not re.fullmatch("[a-f0-9]{40}", revision):
         raise ValueError("invalid revision")
+    names = ("shop.py", "index.html", "test_shop.py", "requirements.txt")
+    paths = ["apps/demo-app/" + name for name in names]
+    entries = subprocess.check_output(["git", "ls-tree", "-l", revision, "--", *paths], timeout=5)
+    objects = {}
+    for line in entries.splitlines():
+        mode, kind, oid, size, path = line.split()
+        if mode != b"100644" or kind != b"blob" or int(size) > 64000:
+            raise ValueError("expected bounded regular files")
+        objects[path.decode()] = oid
+    if set(objects) != set(paths):
+        raise ValueError("incomplete fixture")
+    # Use Git object IDs only. Read byte counts, never split source on newlines.
+    request = b"".join(objects[path] + b"\n" for path in paths)
+    stream = io.BytesIO(
+        subprocess.check_output(["git", "cat-file", "--batch"], input=request, timeout=10)
+    )
     result = {}
-    for name in ("shop.py", "index.html", "test_shop.py", "requirements.txt"):
-        ref = f"{revision}:apps/demo-app/{name}"
-        entry = subprocess.check_output(
-            ["git", "ls-tree", revision, "--", ref.split(":")[1]], timeout=5
-        )
-        if not entry.startswith(b"100644 blob "):
-            raise ValueError("regular files required")
-        data = subprocess.check_output(["git", "show", ref], timeout=5)
-        if len(data) > 64000:
-            raise ValueError("oversize")
+    for name, path in zip(names, paths, strict=True):
+        oid, kind, size = stream.readline().split()
+        data = stream.read(int(size))
+        if (
+            oid != objects[path]
+            or kind != b"blob"
+            or len(data) != int(size)
+            or len(data) > 64000
+            or stream.read(1) != b"\n"
+        ):
+            raise ValueError("invalid fixture blob")
         result[name] = data
     return result
 

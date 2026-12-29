@@ -2,7 +2,7 @@
 import "./rail.css";
 import { fetchRecord, sessionInfo } from "./client";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useContext,
@@ -19,7 +19,6 @@ import {
   PackageCheck,
   Settings2,
   PanelLeft,
-  Plus,
   Menu,
   Moon,
   Sun,
@@ -171,7 +170,6 @@ export function ThemeButton() {
 
 export default function Workspace({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [compact, toggle] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [message, toast] = useState("");
@@ -183,7 +181,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
   });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const route = pathname.split("/")[1];
-  const current = links.find(([href]) => href === route)?.[1] ?? "New ticket";
+  const current = links.find(([href]) => href === route)?.[1] ?? "Engineering";
   function notify(value: string) {
     clearTimeout(timer.current);
     toast(value);
@@ -203,26 +201,8 @@ export default function Workspace({ children }: { children: ReactNode }) {
     setDrawer(false);
   }
   useEffect(() => {
-    function shortcut(e: KeyboardEvent) {
-      if (
-        e.key.toLowerCase() === "n" &&
-        e.altKey &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !document.querySelector("[role=dialog]")
-      ) {
-        e.preventDefault();
-        const field = document.querySelector("textarea");
-        if (field) field.focus();
-        else router.push("/new#description");
-      }
-    }
-    window.addEventListener("keydown", shortcut);
-    return () => {
-      clearTimeout(timer.current);
-      window.removeEventListener("keydown", shortcut);
-    };
-  }, [router]);
+    return () => clearTimeout(timer.current);
+  }, []);
   function sidebar(small: boolean) {
     return (
       <div
@@ -245,20 +225,8 @@ export default function Workspace({ children }: { children: ReactNode }) {
             </Button>
           </header>
         )}
-        <Link
-          href="/new"
-          className="nav compose"
-          aria-current={pathname === "/new" ? "page" : undefined}
-          onClick={() => document.querySelector("textarea")?.focus()}
-        >
-          <Plus />
-          New ticket
-          <kbd className="ml-auto hidden text-xs text-muted lg:block">
-            Alt N
-          </kbd>
-        </Link>
         <div className="mt-6 mb-1 px-3 text-xs font-medium text-muted">
-          Mercury ? Engineering
+          Mercury &middot; Engineering
         </div>
         <nav aria-label="Workspace" className="grid gap-1">
           {links.slice(0, -1).map(([href, label, Icon]) => (
@@ -343,7 +311,11 @@ export default function Workspace({ children }: { children: ReactNode }) {
                   Mercury
                 </Link>
                 <ChevronRight className="opacity-50" />
-                <span className="font-medium">{current}</span>
+                <span className="font-medium">
+                  {route === "inbox" && !pathname.split("/")[2]
+                    ? "Engineering"
+                    : current}
+                </span>
               </div>
               <div className="flex items-center gap-1">
                 <ThemeButton />

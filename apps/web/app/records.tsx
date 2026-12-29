@@ -41,7 +41,7 @@ import {
 import { Begin, Cancel } from "./intents";
 import { Timeline } from "./feed";
 import "./activity.css";
-import { Conversation, StatusLine, labels, time } from "./conversation";
+import { Conversation, time } from "./conversation";
 import { z } from "zod";
 function Result<T>({
   query,
@@ -217,17 +217,18 @@ function Mailbox() {
                       </span>
                       <div className="min-w-0">
                         <div className="fromLine">
-                          <span>{m.author}</span> ? {labels[m.kind]} ?{" "}
-                          {m.sender === "customer"
-                            ? "Customer message"
-                            : "Team replied"}
+                          <span className="block truncate">{m.author}</span>
                         </div>
-                        <strong className="truncate block">{m.subject}</strong>
-                        <p className="truncate text-muted">{m.last}</p>
+                        <strong className="truncate block text-[15px]">
+                          {m.subject}
+                        </strong>
+                        <p className="truncate text-muted">
+                          {m.sender === "customer" ? "" : "Team: "}
+                          {m.last}
+                        </p>
                       </div>
                       <div className="mailTag">
                         <time>{time(m.updated)}</time>
-                        <StatusLine item={m} />
                       </div>
                     </Link>
                   ) : (
@@ -505,8 +506,8 @@ function ReviewView({
             )}
             {report.triage && (
               <Section title="Expected and observed">
-                <p>Expected ? {report.triage.expected}</p>
-                <p>Observed ? {report.triage.observed}</p>
+                <p>Expected: {report.triage.expected}</p>
+                <p>Observed: {report.triage.observed}</p>
               </Section>
             )}
             {report.observations?.length ? (
@@ -514,7 +515,7 @@ function ReviewView({
                 {report.observations.map((ref) => (
                   <Output
                     key={ref.id}
-                    title={"#" + ref.id + " ? " + pretty(ref.tool)}
+                    title={"#" + ref.id + " / " + pretty(ref.tool)}
                   >
                     {ref.result ?? "No output"}
                   </Output>
@@ -531,7 +532,7 @@ function ReviewView({
                   {finding.source !== undefined &&
                     finding.observation !== undefined && (
                       <span className="block text-xs text-muted">
-                        Source #{finding.source} ? observation #
+                        Source #{finding.source} / observation #
                         {finding.observation}
                       </span>
                     )}
@@ -593,7 +594,7 @@ function ReviewView({
                 {report.validation.map((ref) => (
                   <Output
                     key={ref.id}
-                    title={"#" + ref.id + " ? " + pretty(ref.tool)}
+                    title={"#" + ref.id + " / " + pretty(ref.tool)}
                   >
                     {ref.result ?? "No output"}
                   </Output>

@@ -2,7 +2,7 @@
 import { Slot } from "@radix-ui/react-slot";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
-import { motion } from "motion/react";
+
 import { X, LoaderCircle, CheckCircle2, ChevronRight } from "lucide-react";
 import type { ReactNode, ComponentProps } from "react";
 
@@ -40,13 +40,13 @@ export function Modal({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-30 bg-black/30" />
+        <Dialog.Overlay className="scrim fixed inset-0 z-30 bg-black/30" />
         <Dialog.Content
           aria-describedby={undefined}
           className={
             "fixed z-40 overflow-auto bg-surface shadow-xl " +
             (drawer
-              ? "inset-y-0 left-0 w-[min(86vw,280px)] p-4"
+              ? "drawer inset-y-0 left-0 w-[min(86vw,280px)] p-4"
               : "left-1/2 top-1/2 max-h-[90dvh] w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-sheet p-6")
           }
         >
@@ -99,14 +99,13 @@ export function Toast({ message }: { message: string }) {
       className="fixed bottom-4 left-1/2 z-50 w-max max-w-[94vw] pointer-events-none -translate-x-1/2"
     >
       {message && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex items-center gap-2 rounded-control border bg-surface px-4 py-3 shadow-lg font-mono text-xs break-all"
+        <div
+          key={message}
+          className="feedback flex items-center gap-2 rounded-control border bg-surface px-4 py-3 shadow-lg font-mono text-xs break-all"
         >
           <CheckCircle2 />
           {message}
-        </motion.div>
+        </div>
       )}
     </div>
   );
@@ -135,6 +134,7 @@ export function Notice({
 export function Loading() {
   return (
     <div
+      data-loading=""
       aria-live="polite"
       className="flex items-center gap-2 py-10 text-muted"
     >
@@ -195,6 +195,7 @@ export function Status({ value }: { value: string }) {
           : "primary";
   return (
     <span
+      key={value}
       style={{ color: "var(--" + tone + ")" }}
       className="inline-flex items-center gap-2 text-[13px]"
     >

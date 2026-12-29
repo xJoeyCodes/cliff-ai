@@ -194,3 +194,160 @@ textarea {
     min-height: 44px;
   }
 }
+
+/* Keep the theme change local to painted surfaces. */
+body,
+.rail,
+.editor,
+.bar,
+.records .record,
+[role="dialog"],
+.history {
+  transition:
+    background-color var(--speed) var(--ease),
+    color var(--speed) var(--ease),
+    border-color var(--speed) var(--ease),
+    box-shadow var(--speed) var(--ease);
+}
+button:not(:disabled):active,
+.nav:active {
+  scale: 0.98;
+}
+.btn,
+.nav {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: 140ms;
+  transition-timing-function: var(--ease);
+}
+.btn:disabled {
+  pointer-events: none;
+}
+summary:hover,
+.records a.text-accent:hover {
+  color: var(--foreground);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 2px;
+}
+.railContent {
+  min-width: 231px;
+}
+.rail {
+  overflow-x: hidden;
+}
+:root .rail {
+  transition:
+    background-color var(--speed),
+    opacity var(--speed),
+    visibility 0s;
+}
+.narrow .rail {
+  opacity: 0;
+  transition-delay: 0s, 0s, var(--speed);
+}
+[role="dialog"] .railContent {
+  min-width: 0;
+}
+[data-radix-scroll-area-viewport],
+[role="dialog"],
+.codeScroll,
+.history {
+  overscroll-behavior: contain;
+}
+[role="dialog"] {
+  scroll-padding-block: 20px;
+}
+[role="dialog"] header {
+  gap: 8px;
+}
+[role="dialog"] h2 {
+  line-height: 1.3;
+}
+[role="tab"] {
+  white-space: nowrap;
+}
+[role="tab"]:hover {
+  color: var(--foreground);
+}
+[role="tabpanel"]:focus-visible {
+  outline-offset: 5px;
+}
+.receipt {
+  overflow-wrap: anywhere;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes sideEntry {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@keyframes liftSheet {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(6px);
+  }
+}
+@keyframes newActivity {
+  from {
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [role="dialog"][data-state="open"] {
+    animation: liftSheet 200ms var(--ease);
+  }
+  [role="dialog"].drawer[data-state="open"] {
+    animation: sideEntry 220ms var(--ease);
+  }
+  .scrim[data-state="open"] {
+    animation: reveal var(--speed) var(--ease);
+  }
+  [role="tabpanel"][data-state="active"],
+  .codeScroll,
+  .records article img,
+  .records details[open] > pre,
+  .ticketExtras[open] > label {
+    animation: reveal var(--speed) var(--ease);
+  }
+  .receipt,
+  .feedback,
+  .workspaceView,
+  .runSummary [role="status"] > span:first-child,
+  .releaseEntry {
+    animation: arrive 190ms var(--ease);
+  }
+  .arrival {
+    animation: newActivity 280ms var(--ease);
+  }
+  .history:focus-within {
+    scroll-behavior: auto;
+  }
+  .intake .editor {
+    transition:
+      box-shadow var(--speed) var(--ease),
+      background-color var(--speed) var(--ease),
+      border-color var(--speed) var(--ease);
+  }
+  [data-loading] {
+    animation: reveal 140ms var(--ease) 120ms backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  .nav:active {
+    scale: none;
+  }
+}

@@ -271,7 +271,14 @@ export function Timeline({ item }: { item: Run }) {
             {visible.map((e) => {
               const meta = parse(e);
               return (
-                <li key={e.id}>
+                <li
+                  key={e.id}
+                  className={
+                    live && e === latest && follow && connection === "Connected"
+                      ? "arrival"
+                      : undefined
+                  }
+                >
                   <time dateTime={e.created}>{when(e.created)}</time>
                   <span>
                     {pretty(e.kind === "state" ? e.state : e.kind)}

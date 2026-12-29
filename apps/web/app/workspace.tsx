@@ -11,7 +11,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { MotionConfig, motion } from "motion/react";
+import { MotionConfig } from "motion/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Inbox,
@@ -361,13 +361,9 @@ export default function Workspace({ children }: { children: ReactNode }) {
                 </div>
               </header>
               <main id="content" tabIndex={-1} className="outline-none">
-                <motion.div
-                  key={pathname}
-                  initial={{ opacity: 0.94 }}
-                  animate={{ opacity: 1 }}
-                >
+                <div key={pathname} className="workspaceView">
                   {children}
-                </motion.div>
+                </div>
               </main>
             </div>
           </div>

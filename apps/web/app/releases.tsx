@@ -19,7 +19,7 @@ function Progress({ entry }: { entry: Release }) {
   return (
     <Section title="Deployment activity">
       <div className="flex flex-wrap justify-between">
-        <div className="flex items-center gap-3" role="status">
+        <div className="releaseEntry flex items-center gap-3" role="status">
           <CliffCore state={entry.state} />
           <Status value={entry.state} />
         </div>
@@ -31,7 +31,14 @@ function Progress({ entry }: { entry: Release }) {
         <Button onClick={reconnect}>Reconnect</Button>
       )}
       {entries.map((row) => (
-        <p key={row.id}>
+        <p
+          key={row.id}
+          className={
+            row === entries.at(-1) && connection === "Connected"
+              ? "arrival"
+              : undefined
+          }
+        >
           <time className="mr-4 font-mono text-xs text-muted">
             {new Date(row.created).toLocaleTimeString()}
           </time>

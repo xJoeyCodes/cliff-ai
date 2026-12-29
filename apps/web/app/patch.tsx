@@ -99,6 +99,7 @@ export function Patch({ diff }: { diff: string }) {
         aria-label={"Unified patch for " + current.name}
         tabIndex={0}
         role="region"
+        key={current.name}
         className="codeScroll"
       >
         <table>

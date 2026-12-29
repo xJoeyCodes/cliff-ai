@@ -55,6 +55,14 @@ def clean(text: str):
     )
 
 
+def sanitize(value):
+    if isinstance(value, dict):
+        return {clean(key): sanitize(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [sanitize(item) for item in value]
+    return clean(value) if isinstance(value, str) else value
+
+
 class Gemini:
     def __init__(self):
         model = os.environ["GEMINI_MODEL"]
@@ -101,7 +109,9 @@ class Gemini:
 
 
 async def ask(provider, usage, limits, instruction, context, tools, retry):
-    data = clean(json.dumps(context, ensure_ascii=False))
+    # Redact individual strings before JSON escaping. Editing serialized JSON can
+    # consume closing quotes or miss credentials containing a slash or quote.
+    data = json.dumps(sanitize(context), ensure_ascii=False)
     if len(data) > 48000:
         raise Blocked("context_limit")
     for index in range(limits.retries + 1):

@@ -41,3 +41,20 @@ def test_transport(monkeypatch):
     assert (usage.requests, usage.tokens, usage.unmetered) == (2, 72, 1)
     with pytest.raises(Blocked, match="model_budget"):
         run(Limits(tokens=70))
+
+
+def test_redact_before_encoding(monkeypatch):
+    import json
+    from apps.api.investigator.provider import sanitize
+
+    secret = 'fixture"encoded\\value'
+    monkeypatch.setenv("GEMINI_API_KEY", secret)
+    context = {
+        "ticket": secret,
+        "history": [{"log": "Bearer do-not-keep", "id": 7}],
+        "stage": "triage",
+    }
+    content = json.dumps(sanitize(context))
+    assert "encoded" not in content and "do-not-keep" not in content
+    assert json.loads(content)["history"][0]["id"] == 7
+    assert context["ticket"] == secret

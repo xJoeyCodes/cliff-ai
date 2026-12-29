@@ -12,6 +12,7 @@ from packages.contracts.models import Ticket, Triage, Investigation
 from sandbox.manager import SandboxManager, REV, Invocation, PROFILES
 from sandbox.policy import Call, Scope, File, Route, delta, digest
 from .provider import Gemini, Limits, Usage, Provider, Blocked, ask, clean
+from .provider import sanitize
 
 
 class Proposal(BaseModel):
@@ -240,13 +241,6 @@ class Engine:
                 self.sink.artifact(key, self.box.artifacts[key])
         if record.exit_code < 2:
             # Redact string values before re-encoding so escapes cannot invalidate JSON.
-            def sanitize(value):
-                if isinstance(value, dict):
-                    return {clean(key): sanitize(item) for key, item in value.items()}
-                if isinstance(value, list):
-                    return [sanitize(item) for item in value]
-                return clean(value) if isinstance(value, str) else value
-
             output = json.dumps(sanitize(json.loads(record.output)))
         else:
             output = record.classification

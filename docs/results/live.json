@@ -1,0 +1,21 @@
+{
+  "mode": "live",
+  "baseline": "a86f5c09e948f5f6401de5e0fd1125955056c783",
+  "python": "3.13.5",
+  "langgraph": "1.0.3",
+  "model": null,
+  "cost": null,
+  "price_source": null,
+  "limits": {
+    "seconds": 300,
+    "requests": 16,
+    "tokens": 64000,
+    "calls": 32,
+    "attempts": 2,
+    "retries": 1,
+    "timeout": 30
+  },
+  "blocked": "missing_provider_configuration",
+  "rows": [],
+  "provider_requests": 0
+}

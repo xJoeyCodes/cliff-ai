@@ -1,0 +1,23 @@
+{
+  "mode": "trusted_controller_fixtures",
+  "source": "evals.run controls (JUnit, passed cases only)",
+  "passed": 16,
+  "tests": [
+    "test_stream_and_cancel",
+    "test_release",
+    "test_recovery",
+    "test_tamper",
+    "test_stale_and_concurrent",
+    "test_redaction_and_denial",
+    "test_untrusted_result",
+    "test_restart_and_images",
+    "test_live_tail",
+    "test_restart_prevents_implicit_release",
+    "test_openapi",
+    "test_workspace_access",
+    "test_authorization_boundary[anonymous]",
+    "test_authorization_boundary[support]",
+    "test_exact_review_binding",
+    "test_proof"
+  ]
+}

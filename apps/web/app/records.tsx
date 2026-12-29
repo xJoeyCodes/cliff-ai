@@ -24,6 +24,7 @@ import "./records.css";
 import { Decisions } from "./decisions";
 import { History } from "./releases";
 import { Observations, Checks, Findings } from "./observations";
+import { RevisionEditor } from "./revision-editor";
 import { Patch } from "./patch";
 import { useActor } from "./client";
 
@@ -488,6 +489,7 @@ function ReviewView({
     true,
   );
   const [expanded, expand] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [seen, inspect] = useState("");
   return (
     <Result query={review}>
@@ -495,6 +497,12 @@ function ReviewView({
         const { report, change, verified } = value;
         return (
           <div className="min-w-0">
+            {report.provider === "engineer" && (
+              <Section title="Engineer revision">
+                This run checks a human edit against the frozen customer case.
+                The proposal and earlier results are in the ticket history.
+              </Section>
+            )}
             {report.triage && (
               <Section title="Expected and observed">
                 <p>Expected ? {report.triage.expected}</p>
@@ -549,11 +557,36 @@ function ReviewView({
                         change.baseline,
                       ].join(":"),
                     );
+                    setEditing(false);
                     expand(!expanded);
                   }}
                 />
               </div>
-              {expanded && <Patch diff={change.diff} />}
+              {change.status === "superseded" && (
+                <p role="status">
+                  Replaced by an engineer revision. Open ticket history for the
+                  latest run.
+                </p>
+              )}
+              {expanded && (
+                <>
+                  <Patch diff={change.diff} />
+                  <RevisionEditor
+                    key={change.proof}
+                    id={id}
+                    binding={change}
+                    setEditing={setEditing}
+                    editable={
+                      simulated === false &&
+                      change.status === "pending" &&
+                      !value.decision &&
+                      [pending, "repair_validation_failed"].includes(
+                        value.stage,
+                      )
+                    }
+                  />
+                </>
+              )}
             </Section>
             {report.validation?.length ? (
               <Section title="Candidate validation">
@@ -587,7 +620,12 @@ function ReviewView({
                 ))}
               </dl>
             </Section>
-            {simulated === false && report.execution === "live" ? (
+            {editing ? (
+              <p role="status">
+                Close the editor to review the saved candidate or test your
+                draft first.
+              </p>
+            ) : simulated === false && report.execution === "live" ? (
               <Decisions
                 id={id}
                 value={value}
@@ -674,6 +712,7 @@ function Report({ item, review }: { item: Run; review: boolean }) {
                 {actor.data?.capability === "engineer" &&
                 (item.state === pending ||
                   [
+                    "repair_validation_failed",
                     "approved",
                     "rejected",
                     "invalidated",

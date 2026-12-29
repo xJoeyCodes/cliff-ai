@@ -109,6 +109,10 @@ async function openReview(
     "/tickets": [ticket],
     ["/tickets/" + id]: ticket,
     [url]: record,
+    [url + "/workspace"]: {
+      source: "before\n    proposed\nafter\n",
+      position: 1,
+    },
     [url + "/review"]: {
       decision: null,
       stage: record.state,
@@ -357,4 +361,27 @@ test("sidebar opens every list and supports a direct reload", async ({
     await page.reload();
     await expect(title).toHaveText(new RegExp("^" + area + "$", "i"));
   }
+});
+
+test("engineer checks a scoped draft before requesting a separate run", async ({
+  page,
+}) => {
+  await openReview(page, true);
+  await page.getByRole("button", { name: /inspect exact diff/i }).click();
+  await page.getByRole("button", { name: "Open sandbox code" }).click();
+  const field = page.getByRole("textbox", { name: /Edit line 2/ });
+  await expect(field).toHaveValue("    proposed");
+  await field.fill("    engineer_change");
+  await expect(
+    page.getByRole("region", { name: "Candidate source" }),
+  ).toContainText("engineer_change");
+  await expect(
+    page.getByRole("button", { name: "Approve repair" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Test revision" }).click();
+  await expect(
+    page.getByRole("button", { name: "Confirm new run" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Discard edits" }).click();
+  await expect(field).toHaveValue("    proposed");
 });

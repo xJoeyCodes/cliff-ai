@@ -77,6 +77,15 @@ def test_proof():
         ]
         assert dict(execution.records(loaded)) == execution.checks(conn, key)
         assert digest(review.verified(conn, key, expected)) == case.candidate
+        # An unreferenced corrupt image must invalidate the record, even when
+        # the submitted proof and every other evidence digest still agree.
+        conn.execute(
+            db.artifacts.insert().values(id="a" * 32, run=key, digest="0" * 64, body=b"tampered")
+        )
+        with pytest.raises(review.Denied):
+            review.verified(conn, key, expected)
+        conn.execute(db.artifacts.delete())
+        assert digest(review.verified(conn, key, expected)) == case.candidate
         conn.execute(db.results.delete())
         with pytest.raises(review.Denied):
             review.verified(conn, key, expected)

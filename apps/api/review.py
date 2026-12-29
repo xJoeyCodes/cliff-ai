@@ -84,10 +84,11 @@ def verify(conn, key, expected: Binding):
     ensure(isinstance(json.loads(suite.output), str) and json.loads(suite.output).strip())
     refs = {name: size for event in case.evidence for name, size in event.artifacts.items()}
     images = conn.execute(sa.select(db.artifacts).where(db.artifacts.c.run == key)).mappings()
-    ensure(
-        refs
-        == {digest(row.body): len(row.body) for row in images if digest(row.body) == row.digest}
-    )
+    recorded = {}
+    for row in images:
+        ensure(digest(row.body) == row.digest)
+        recorded[row.digest] = len(row.body)
+    ensure(refs == recorded)
     return source
 
 

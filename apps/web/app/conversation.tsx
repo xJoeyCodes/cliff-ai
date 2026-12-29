@@ -7,18 +7,8 @@ import { useSession } from "./workspace";
 import { useActor } from "./client";
 import "./channels.css";
 
-export const info = z.object({
-  id: z.string(),
-  subject: z.string(),
-  kind: z.string(),
-  status: z.string(),
-  updated: z.string(),
-  author: z.string(),
-  last: z.string(),
-  sender: z.string(),
-  sequence: z.number(),
-  progress: z.string().nullable(),
-});
+import { info } from "./thread-schema";
+export { info };
 const history = info.extend({
   messages: z.array(
     z.object({

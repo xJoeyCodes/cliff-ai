@@ -1,5 +1,5 @@
 "use client";
-import { info as summary } from "./conversation";
+import { info as summary } from "./thread-schema";
 import { z } from "zod";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useSession } from "./workspace";

@@ -3,7 +3,16 @@ from sandbox.policy import Call, apply
 
 
 @pytest.mark.parametrize(
-    "path", ["test_shop.py", "requirements.txt", "../shop.py", "/shop.py", "test_shop.py/..", "C:/shop.py", "shop.py:secret"]
+    "path",
+    [
+        "test_shop.py",
+        "requirements.txt",
+        "../shop.py",
+        "/shop.py",
+        "test_shop.py/..",
+        "C:/shop.py",
+        "shop.py:secret",
+    ],
 )
 def test_paths(path):
     with pytest.raises(ValueError):

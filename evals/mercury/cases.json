@@ -1,15 +1,15 @@
 [
   {
     "ticket": "I added a Field notebook and picked studio (2000). Checkout keeps asking me for a valid postal code. Depot works.",
-    "outcome": "investigate"
+    "outcome": "gathering_context"
   },
   {
     "ticket": "I see the $12 Field notebook until I set my maximum to $12. It comes back at $13.",
-    "outcome": "investigate"
+    "outcome": "gathering_context"
   },
   {
     "ticket": "Compact view says Saved and looks right until I refresh. Then it goes back to roomy.",
-    "outcome": "investigate"
+    "outcome": "gathering_context"
   },
   {
     "ticket": "The shop broke yesterday. Please fix.",

@@ -21,6 +21,10 @@ with tempfile.TemporaryDirectory(dir=".", prefix="ui-run-", ignore_cleanup_error
     )
     for name in ("GEMINI_API_KEY", "GEMINI_MODEL"):
         env.pop(name, None)
+    # Both children use temporary demo identities. The web
+    # runner needs neither a database connection string nor a provider key.
+    browser_env = {k: v for k, v in env.items() if k != "CLIFF_DATABASE_URL"}
+    browser_env.setdefault("PLAYWRIGHT_CHANNEL", "chromium")
     with httpx.Client(timeout=7, trust_env=False) as http:
         for port in (8000, 3000, 8100):
             try:
@@ -63,11 +67,7 @@ with tempfile.TemporaryDirectory(dir=".", prefix="ui-run-", ignore_cleanup_error
             result = subprocess.run(
                 cmd,
                 cwd="apps/web",
-                env=dict(
-                    os.environ,
-                    PLAYWRIGHT_CHANNEL=os.getenv("PLAYWRIGHT_CHANNEL", "chromium"),
-                    **secrets_for_run,
-                ),
+                env=browser_env,
                 capture_output=True,
                 timeout=340,
             )

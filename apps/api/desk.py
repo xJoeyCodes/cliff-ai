@@ -232,7 +232,11 @@ def summary(conn, t):
         "repair_validation_failed": "Further work needed",
         "unable_to_reproduce": "More detail needed",
     }.get(recent.state)
+    live = db.row(conn, db.live, "mercury") if recent.state == "verified" else None
+    if latest.type == "reopened" and recent.state == "verified":
+        label = "Reopened for engineering"
     return dict(
+        can_confirm=bool(live and live.run == recent.id and latest.type == "verified"),
         id=t.id,
         subject=t.subject,
         kind=t.kind,
@@ -316,17 +320,8 @@ def mount(app, read, engine, user):
     def confirm(key: str, body: Confirmation, request: Request):
         with db.write(engine()) as conn:
             thread = find(conn, key, customer(conn, request).id)
-            current = db.row(conn, db.live, "mercury")
-            run = db.row(conn, db.runs, current.run) if current and current.run else None
             latest = summary(conn, thread)
-            if (
-                not run
-                or run.ticket != key
-                or run.state != "verified"
-                or latest["sequence"] != body.sequence
-                or latest["progress"] != "Fix available"
-                or db.row(conn, db.messages, body.sequence).type != "verified"
-            ):
+            if not latest["can_confirm"] or latest["sequence"] != body.sequence:
                 raise HTTPException(409, "verification_changed")
             state = "resolved" if body.fixed else "accepted" if thread.kind == "feature" else "open"
             action, text = (

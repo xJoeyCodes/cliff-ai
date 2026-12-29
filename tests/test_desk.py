@@ -153,11 +153,13 @@ def test_feedback_requires_verified_release(client, monkeypatch):  # noqa: F811
             desk.notify_verified(conn, key)
         record = shopper.get(url, headers=HEAD).json()
         seq = record["sequence"]
+        assert record["can_confirm"] is True
         assert record["messages"][-1]["type"] == "verified"
         assert feedback(False).status_code == 201
         assert feedback(True).status_code == 409
         reopened = shopper.get(url, headers=HEAD).json()
         assert reopened["status"] == "open"
+        assert not reopened["can_confirm"]
         assert len(reopened["messages"]) == 3
         with db.write(main.engine) as conn:
             desk.notify_verified(conn, key)

@@ -21,7 +21,7 @@ Before a live run, build the reviewed image with Docker from the repository root
 python -c "from sandbox.manager import build; build()"
 ```
 
-The service reads the environment of the process. The example environment file documents variable names. Use two distinct bearer values of at least 16 characters. Missing or ambiguous values disable that identity. Use `Authorization: Bearer <value>`. Keep these credentials in a trusted local operator client. Never place them in tickets, query strings, model context or frontend bundles. Use a trusted server-side proxy for a future browser client. Bearer tokens are local demo credentials and travel over loopback HTTP.
+The service reads the environment of the process. The example environment file documents variable names. Use two distinct bearer values of at least 16 characters. Missing or ambiguous values disable that identity. Use `Authorization: Bearer <value>`. Keep credentials in a trusted loopback operator client. Never place them in tickets, query strings, model context or frontend bundles. The loopback workspace forwards bearer headers through Next.js. Tokens stay in browser memory until sign-out or reload. Bearer tokens are local demo credentials and travel over loopback HTTP.
 
 **Offline exercise.** Run the following against disposable test databases without credentials, Gemini or Docker.
 
@@ -120,3 +120,23 @@ Responses use an error string in a JSON object. Handle 401 for missing credentia
 SQLite schema version 1 uses PRAGMA user_version. Startup imports the original investigations table in a write transaction, preserves its keys and retains the legacy table. Back up the stopped database before upgrades. New migrations must advance the version sequentially and preserve immutable reviews. Newer schemas fail closed. The demo uses one application process, one investigation lane and one release lane. Avoid reload and multiple workers on a shared file. A restart marks unfinished work interrupted and preserves recorded evidence. Start a new investigation on the ticket after interruption. The operator should inspect cleanup and audit history first.
 
 The live slot serves the trusted pinned fixture plus the exact policy-limited change. Each activation reconstructs one reviewed source module in memory with its pinned HTML. The protected edit grammar, local Git snapshot and controller database are trust anchors. No repository checkout or third-party service receives writes. The executor checks health and executes the authorized Mercury API profile before committing the new live pointer. It restores the previous slot and verifies health on a failed activation. If recovery cannot be verified, stop and inspect the demo. A single durable baseline is supported. After successful promotion, further independent candidates against that baseline are stale. To repeat a demonstration start a new database file after stopping the process. Keep the old database for review. This prototype retains a version pointer, while cart and order data are disposable. A successful review or release here grants no authority outside Mercury.
+## Browser exercise
+
+Start the local demo in one terminal. In another terminal run npm ci and npm run dev from apps/web. Navigate to http://127.0.0.1:3000 and sign in with the local operator bearer. Support can search intake and view status. Engineers can request investigations, view protected evidence, and take review and release actions.
+
+The frontend uses three additional read contracts. GET /session returns the user's capability and the scopes available to that identity. GET /investigations/{key}/report reads the latest trusted snapshot for engineers, including runs without a candidate. HTTP 409 indicates that no snapshot has been stored. GET /mercury reads the trusted local application slot, including its current revision, baseline, readiness and release contention. All three leave server permissions and approval checks intact.
+
+GET /tickets accepts offset, q and queue. The queue can be all, investigations or reviews. The API returns ticket histories in a bounded second query. Search matches literal description text, ticket ID or run ID and escapes SQL wildcard characters. The frontend uses separate URLs for tickets, investigations, reviews and deployment receipts.
+
+For the isolated smoke exercise install the Python and browser dependencies described above, stop the servers on ports 3000, 8000 and 8100, and run npm run build in apps/web. Return to the repository root and run the following in the activated Python environment.
+
+    python -m scripts.browser_check
+
+This script uses a disposable SQLite database and temporary demo tokens. It removes provider settings from the operator child process. It performs real ticket submission, search, investigation launch, activity replay and access checks in a browser. It checks the actual source revision and initial release history. The expected failure case has no valid candidate. It cannot approve or deploy anything. Browser inspection screenshots are disposable test output. Run the test with a clean local environment and free loopback ports.
+
+### Manual acceptance with the provider enabled
+
+1. Build the pinned sandbox image and configure the provider as described above. Start the demo and web app with a new local database. Keep the engineer token available only to the authorized reviewer.
+2. Submit a synthetic checkout issue with reproduction steps. Open the saved ticket, select the relevant scope, confirm and follow the activity. Refresh and reauthenticate to check the saved evidence. If configuration, reproduction or validation fails, use the recorded outcome. An incomplete run has no release path.
+3. When ready, open Reviews. Check the original request, cause citations, exact diff, risk, original assertion failure, candidate reproducer and existing suite. Verify the revision and proof match the change you intend to approve.
+4. Only the authorized engineer should confirm approval or rejection. After approval, inspect Mercury and make an independent decision about a local release. Check the release activity, regression detail and source hash. Compare the active version against the candidate and verify checkout in the local shop. Keep failures and rollbacks in the release history.

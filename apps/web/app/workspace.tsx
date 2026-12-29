@@ -11,7 +11,6 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { MotionConfig } from "motion/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Inbox,
@@ -284,91 +283,86 @@ export default function Workspace({ children }: { children: ReactNode }) {
   return (
     <Session.Provider value={{ token: session.token, notify, setSession }}>
       <QueryClientProvider client={session.query}>
-        <MotionConfig
-          reducedMotion="user"
-          transition={{ duration: 0.16, ease: [0.2, 0.7, 0.2, 1] }}
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-surface focus:p-3"
         >
-          <a
-            href="#content"
-            className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-surface focus:p-3"
-          >
-            Skip to workspace
-          </a>
-          <div className={"frame " + (compact ? "narrow" : "")}>
-            <aside className="rail">{sidebar(false)}</aside>
-            <div className="min-w-0">
-              <header className="bar">
-                <div className="flex items-center gap-2">
-                  <div className="mobileNav">
-                    <Modal
-                      drawer
-                      title="cliff."
-                      open={drawer}
-                      onOpenChange={setDrawer}
-                      trigger={
-                        <Button variant="icon" aria-label="Open navigation">
-                          <Menu />
-                        </Button>
-                      }
-                    >
-                      {sidebar(true)}
-                    </Modal>
-                  </div>
-                  {compact && (
-                    <Button
-                      className="desktopNav"
-                      variant="icon"
-                      aria-label="Expand sidebar"
-                      onClick={() => toggle(false)}
-                    >
-                      <PanelLeft />
-                    </Button>
-                  )}
-                  <span className="text-muted">Workspace</span>
-                  <ChevronRight className="opacity-50" />
-                  <span className="font-medium">{current}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <ThemeButton />
+          Skip to workspace
+        </a>
+        <div className={"frame " + (compact ? "narrow" : "")}>
+          <aside className="rail">{sidebar(false)}</aside>
+          <div className="min-w-0">
+            <header className="bar">
+              <div className="flex items-center gap-2">
+                <div className="mobileNav">
                   <Modal
-                    title="Workspace guide"
+                    drawer
+                    title="cliff."
+                    open={drawer}
+                    onOpenChange={setDrawer}
                     trigger={
-                      <Button
-                        variant="icon"
-                        aria-label="Workspace guide"
-                        title="Workspace guide"
-                      >
-                        <BookOpen />
+                      <Button variant="icon" aria-label="Open navigation">
+                        <Menu />
                       </Button>
                     }
                   >
-                    <p className="mb-4">
-                      Describe a defect with synthetic data. Engineers can start
-                      an investigation from the inbox, inspect a repair in
-                      Reviews and authorize a separate local release.
-                    </p>
-                    <Button asChild variant="outline">
-                      <a
-                        href="http://127.0.0.1:8000/docs"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        API reference
-                        <ArrowUpRight />
-                      </a>
-                    </Button>
+                    {sidebar(true)}
                   </Modal>
                 </div>
-              </header>
-              <main id="content" tabIndex={-1} className="outline-none">
-                <div key={pathname} className="workspaceView">
-                  {children}
-                </div>
-              </main>
-            </div>
+                {compact && (
+                  <Button
+                    className="desktopNav"
+                    variant="icon"
+                    aria-label="Expand sidebar"
+                    onClick={() => toggle(false)}
+                  >
+                    <PanelLeft />
+                  </Button>
+                )}
+                <span className="text-muted">Workspace</span>
+                <ChevronRight className="opacity-50" />
+                <span className="font-medium">{current}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <ThemeButton />
+                <Modal
+                  title="Workspace guide"
+                  trigger={
+                    <Button
+                      variant="icon"
+                      aria-label="Workspace guide"
+                      title="Workspace guide"
+                    >
+                      <BookOpen />
+                    </Button>
+                  }
+                >
+                  <p className="mb-4">
+                    Describe a defect with synthetic data. Engineers can start
+                    an investigation from the inbox, inspect a repair in Reviews
+                    and authorize a separate local release.
+                  </p>
+                  <Button asChild variant="outline">
+                    <a
+                      href="http://127.0.0.1:8000/docs"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      API reference
+                      <ArrowUpRight />
+                    </a>
+                  </Button>
+                </Modal>
+              </div>
+            </header>
+            <main id="content" tabIndex={-1} className="outline-none">
+              <div key={pathname} className="workspaceView">
+                {children}
+              </div>
+            </main>
           </div>
-          <Toast message={message} />
-        </MotionConfig>
+        </div>
+        <Toast message={message} />
       </QueryClientProvider>
     </Session.Provider>
   );

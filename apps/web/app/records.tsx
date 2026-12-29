@@ -581,10 +581,10 @@ function DeleteTicket({ id }: { id: string }) {
     }
   }
   return (
-    <div className="mt-3">
+    <div className="ticketRemoval">
       <button
         className="btn text-[13px]"
-        style={{ color: "var(--destructive)" }}
+        style={{ color: "var(--danger, #b64040)" }}
         disabled={pending}
         onClick={remove}
       >
@@ -768,7 +768,6 @@ function Work({
                   )}
               </div>
             ))}
-          {engineer && <DeleteTicket id={item.id} />}
         </aside>
       )}
     </div>
@@ -800,7 +799,17 @@ function TicketView({ id }: { id: string }) {
               <div className="teamCase">
                 <Work key={id} item={item} thread={item.conversation} />
                 <div className="teamMail">
-                  <Conversation team key={id} id={id} onChange={markSeen} />
+                  <Conversation
+                    team
+                    key={id}
+                    id={id}
+                    onChange={markSeen}
+                    ticketAction={
+                      identity.data?.capability === "engineer" ? (
+                        <DeleteTicket id={item.id} />
+                      ) : null
+                    }
+                  />
                 </div>
               </div>
             </>

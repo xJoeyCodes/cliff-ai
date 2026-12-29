@@ -118,9 +118,11 @@ export function StatusLine({ item }: { item: Summary }) {
   );
 }
 function Actions({
+  ticketAction,
   commands,
   change,
 }: {
+  ticketAction?: React.ReactNode;
   commands: string[];
   change: (value: string) => void;
 }) {
@@ -164,6 +166,7 @@ function Actions({
             {labels[x]}
           </button>
         ))}
+        {ticketAction}
       </div>
     </details>
   );
@@ -367,11 +370,13 @@ function CustomerUpdate({ item }: { item: z.infer<typeof history> }) {
 }
 
 export function Conversation({
+  ticketAction,
   id,
   team = false,
   onChange,
 }: {
   id: string;
+  ticketAction?: React.ReactNode;
   team?: boolean;
   onChange?: (s: Summary) => void;
 }) {
@@ -444,7 +449,11 @@ export function Conversation({
     <section className="discussion" aria-label="Conversation">
       <header ref={header}>
         {team && actor.data && actor.data.capability !== "preview" && (
-          <Actions commands={commands} change={select} />
+          <Actions
+            ticketAction={ticketAction}
+            commands={commands}
+            change={select}
+          />
         )}
         <div className="caseLabel">{labels[item.kind]}</div>
         <h2>{item.subject}</h2>

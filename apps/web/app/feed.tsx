@@ -198,7 +198,7 @@ export function Timeline({ item }: { item: Run }) {
   const latest = entries.at(-1);
   const action = latest && parse(latest);
   const stage = live ? (action?.stage ?? item.stage) : item.stage;
-  const current = phase(stage ?? "");
+  const current = stage ? phase(stage) : -1;
   const began = entries.find(
     (e) => e.state === "running" || e.state === "queued",
   );
@@ -228,7 +228,16 @@ export function Timeline({ item }: { item: Run }) {
             key={name}
             aria-current={i === current && live ? "step" : undefined}
             className={
-              entries.some((e) => phase(e.state) === i) ? "visited" : ""
+              entries.some((e) => {
+                const name = parse(e)?.stage ?? e.state;
+                return (
+                  /triag|reproduc|initializ|context|diagnos|patch|repairing|validat|review/.test(
+                    name,
+                  ) && phase(name) === i
+                );
+              })
+                ? "visited"
+                : ""
             }
           >
             {name}

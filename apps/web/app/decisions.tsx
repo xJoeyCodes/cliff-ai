@@ -123,7 +123,7 @@ function Confirmation({
       void cache.invalidateQueries();
     },
   });
-  if (actor.data?.capability !== "engineer") return null;
+  if (actor.isError || actor.data?.capability !== "engineer") return null;
   return (
     <Modal
       title={labels[action]}
@@ -246,7 +246,7 @@ export function Decisions({
   const decision = value.decision;
   const canRelease = canAct(value, "release");
   const open = canAct(value, "reject");
-  if (actor.data?.capability !== "engineer") return null;
+  if (actor.isError || actor.data?.capability !== "engineer") return null;
   return (
     <Section title="Engineer decision">
       {decision && (

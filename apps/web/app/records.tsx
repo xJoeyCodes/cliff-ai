@@ -6,6 +6,7 @@ import { ChevronRight, RefreshCw, Search } from "lucide-react";
 import { Account, ThemeButton, useSession } from "./workspace";
 import {
   Button,
+  Output,
   Notice,
   Loading,
   ReviewControls,
@@ -177,7 +178,9 @@ function List({ area }: { area: string }) {
                 ];
               return runs
                 .filter((r) =>
-                  area === "reviews" ? r.state === pending : !!r.scope,
+                  area === "reviews"
+                    ? [pending, "approved"].includes(r.state)
+                    : !!r.scope,
                 )
                 .map((r) => ({
                   ...r,
@@ -200,7 +203,7 @@ function List({ area }: { area: string }) {
                     filter || search
                       ? "No matches"
                       : area === "reviews"
-                        ? "No changes awaiting review"
+                        ? "No repairs waiting on a decision or release"
                         : "No " + area + " records"
                   }
                 >
@@ -257,7 +260,7 @@ function TicketView({ id }: { id: string }) {
               <Row
                 key={run.id}
                 {...run}
-                label={run.scope || "Pending triage"}
+                label={run.scope || "Triage"}
                 path={"/investigations/" + run.id}
               />
             ))}
@@ -267,7 +270,13 @@ function TicketView({ id }: { id: string }) {
     </Result>
   );
 }
-function ReviewView({ id }: { id: string }) {
+function ReviewView({
+  id,
+  simulated,
+}: {
+  id: string;
+  simulated?: boolean | null;
+}) {
   const review = useRecord(
     "investigations/" + id + "/review",
     reviewSchema,
@@ -282,6 +291,24 @@ function ReviewView({ id }: { id: string }) {
         const { report, change, verified } = value;
         return (
           <div className="min-w-0">
+            {report.triage && (
+              <Section title="Expected and observed">
+                <p>Expected ? {report.triage.expected}</p>
+                <p>Observed ? {report.triage.observed}</p>
+              </Section>
+            )}
+            {report.observations?.length ? (
+              <Section title="Reproduction on baseline">
+                {report.observations.map((ref) => (
+                  <Output
+                    key={ref.id}
+                    title={"#" + ref.id + " ? " + pretty(ref.tool)}
+                  >
+                    {ref.result ?? "No output"}
+                  </Output>
+                ))}
+              </Section>
+            ) : null}
             <Section title="Proposed cause">
               {report.proposed_causes.map((finding, i) => (
                 <p key={i}>
@@ -289,6 +316,13 @@ function ReviewView({ id }: { id: string }) {
                   <code className="inline-block rounded bg-surface px-1.5 font-mono text-[13px]">
                     {finding.path}
                   </code>
+                  {finding.source !== undefined &&
+                    finding.observation !== undefined && (
+                      <span className="block text-xs text-muted">
+                        Source #{finding.source} ? observation #
+                        {finding.observation}
+                      </span>
+                    )}
                 </p>
               ))}
             </Section>
@@ -303,13 +337,32 @@ function ReviewView({ id }: { id: string }) {
                 <ReviewControls
                   expanded={expanded}
                   onInspect={() => {
-                    inspect(change.proof);
+                    inspect(
+                      [
+                        change.proof,
+                        change.digest,
+                        change.revision,
+                        change.baseline,
+                      ].join(":"),
+                    );
                     expand(!expanded);
                   }}
                 />
               </div>
               {expanded && <Patch diff={change.diff} />}
             </Section>
+            {report.validation?.length ? (
+              <Section title="Candidate validation">
+                {report.validation.map((ref) => (
+                  <Output
+                    key={ref.id}
+                    title={"#" + ref.id + " ? " + pretty(ref.tool)}
+                  >
+                    {ref.result ?? "No output"}
+                  </Output>
+                ))}
+              </Section>
+            ) : null}
             <Section title="Change identity">
               <p>
                 {verified ? "Evidence verified" : "Review checks incomplete"}
@@ -330,7 +383,25 @@ function ReviewView({ id }: { id: string }) {
                 ))}
               </dl>
             </Section>
-            <Decisions id={id} value={value} inspected={seen} />
+            {!simulated && report.execution === "live" ? (
+              <Decisions
+                id={id}
+                value={value}
+                inspected={
+                  seen ===
+                  [
+                    change.proof,
+                    change.digest,
+                    change.revision,
+                    change.baseline,
+                  ].join(":")
+                    ? change.proof
+                    : ""
+                }
+              />
+            ) : (
+              <p className="mt-4">Simulations cannot authorize changes.</p>
+            )}
           </div>
         );
       }}
@@ -355,7 +426,7 @@ function Report({ item, review }: { item: Run; review: boolean }) {
           <p className="text-muted">{explain(item.state, item.reason)}</p>
           <Cancel item={item} />
         </div>
-        {item.scope && !review && <Timeline key={item.id} item={item} />}
+        {item.scope && <Timeline key={item.id} item={item} />}
         <Sections
           items={{
             Overview: (
@@ -375,19 +446,21 @@ function Report({ item, review }: { item: Run; review: boolean }) {
                     View ticket history
                   </Link>
                 </Section>
-                {item.stage && item.stage !== item.state && !review && (
-                  <Section title="Last recorded stage">
-                    {item.stage.replaceAll("_", " ")}
-                  </Section>
-                )}
-                {item.reason && (
+                {item.stage &&
+                  item.stage !== item.state &&
+                  !review &&
+                  !item.reason && (
+                    <Section title="Last recorded stage">
+                      {item.stage.replaceAll("_", " ")}
+                    </Section>
+                  )}
+                {item.reason && item.state !== "investigation_failed" && (
                   <Section title="Reason">
                     {item.reason.replaceAll("_", " ")}
                   </Section>
                 )}
                 {actor.data?.capability === "engineer" &&
-                (review ||
-                  item.state === pending ||
+                (item.state === pending ||
                   [
                     "approved",
                     "rejected",
@@ -398,10 +471,11 @@ function Report({ item, review }: { item: Run; review: boolean }) {
                     "release_failed",
                     "recovery_failed",
                   ].includes(item.state)) ? (
-                  <ReviewView id={item.id} />
+                  <ReviewView id={item.id} simulated={item.simulated} />
                 ) : (
                   actor.data?.capability === "engineer" &&
-                  item.scope && <Findings id={item.id} />
+                  item.scope &&
+                  item.stage && <Findings id={item.id} />
                 )}
               </>
             ),

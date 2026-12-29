@@ -343,9 +343,9 @@ export default function Workspace({ children }: { children: ReactNode }) {
                     }
                   >
                     <p className="mb-4">
-                      Submit a ticket with synthetic details. An engineer can
-                      start an investigation in the operator API. Sign in to
-                      view tickets and follow their progress.
+                      Describe a defect with synthetic data. Engineers can start
+                      an investigation from the inbox, inspect a repair in
+                      Reviews and authorize a separate local release.
                     </p>
                     <Button asChild variant="outline">
                       <a

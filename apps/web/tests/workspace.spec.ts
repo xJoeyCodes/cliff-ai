@@ -84,23 +84,38 @@ test("engineer views recorded evidence in an explicitly simulated case", async (
   };
   const token = "test-only-local-credential";
   const responses: Record<string, unknown> = {
+    "/mercury": {
+      revision: null,
+      run: null,
+      baseline: "0".repeat(64),
+      ready: false,
+      busy: false,
+    },
     "/session": { capability: "engineer", scopes: ["delivery"] },
     "/tickets": [ticket],
     ["/tickets/" + id]: ticket,
     [url]: record,
     [url + "/review"]: {
+      decision: null,
       stage: record.state,
       verified: false,
       report: {
+        description: ticket.description,
+        stage: record.state,
+        provider: "playwright-simulation",
+        execution: "simulation",
+        baseline: "0".repeat(40),
+        candidate: "1".repeat(64),
         proposed_causes: [{ cause: "Fixture cause", path: "demo.py" }],
         proposed_edits: [{ summary: "Test-only proposal", risk: "Synthetic" }],
       },
       change: {
+        status: "pending",
         baseline: "0".repeat(40),
         revision: "1".repeat(64),
         digest: "2".repeat(64),
         proof: "3".repeat(64),
-        diff: "-first\n+second",
+        diff: "--- a/demo.py\n+++ b/demo.py\n@@ -18 +18 @@\n-first\n+second",
       },
     },
     [url + "/evidence"]: { tools: [observation], artifacts: [] },
@@ -111,6 +126,7 @@ test("engineer views recorded evidence in an explicitly simulated case", async (
     expect(request.method()).toBe("GET");
     expect(request.headers()["authorization"]).toBe("Bearer " + token);
     const path = new URL(request.url()).pathname.slice(4);
+    if (path === url + "/events") return route.fulfill({ status: 204 });
     expect(responses[path]).toBeTruthy();
     await route.fulfill({ json: responses[path] });
   });
@@ -140,7 +156,13 @@ test("engineer views recorded evidence in an explicitly simulated case", async (
     await page.setViewportSize({ width: 1280, height: 820 });
   }
   await page.getByRole("button", { name: /inspect exact diff/i }).click();
-  await expect(page.getByText(/\+second/)).toBeVisible();
+  await expect(page.locator("table").getByText(/\+second/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Approve repair|Release to Mercury/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator("tbody tr").filter({ hasText: "+second" }).first(),
+  ).toContainText("18");
   await page.getByRole("tab", { name: "Evidence" }).click();
   await page.getByText(observation.operation).click();
   await expect(page.getByText("fixture output")).toBeVisible();

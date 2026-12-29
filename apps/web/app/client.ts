@@ -215,6 +215,10 @@ export function pretty(value: string) {
 export const active = new Set(["queued", "running", "cancelling"]);
 export const pending = "awaiting_engineer_review";
 export function explain(state: string, reason?: string | null) {
+  if (reason === "provider_configuration")
+    return "The model provider is not configured. Ask the operator to check Gemini settings before starting another run.";
+  if (reason === "worker_error")
+    return "The worker stopped before it could finish. Check the operator logs before retrying.";
   const descriptions: Record<string, string> = {
     triaging: "Ticket received. Choose a scope when ready to investigate.",
     queued: "Waiting for the investigation worker.",

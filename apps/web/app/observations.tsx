@@ -226,6 +226,12 @@ export function Findings({ id }: { id: string }) {
     true,
   );
   if (query.isPending) return <Loading />;
+  if (
+    query.isError &&
+    query.error instanceof ApiError &&
+    query.error.status === 409
+  )
+    return null;
   if (query.isError)
     return (
       <Notice title="Report unavailable" retry={() => query.refetch()}>

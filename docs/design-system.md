@@ -4,11 +4,11 @@ Cliff is a local engineering desk. The ticket intake gives a reporter one clear 
 
 ## Identity
 
-Use the lowercase wordmark **cliff.** with tight tracking and a blue full stop. The ticket page contains a static line drawing of a ridge with a copper sun. The 39 elevation traces in [ridge.tsx](../apps/web/app/ridge.tsx) share a deterministic shape between server rendering and hydration. They use the active accent and fade into the canvas. The artwork is decorative, has no accessible name and carries no status. Keep reports free of decorative illustrations.
+Use the lowercase wordmark **cliff.** with tight tracking and a blue full stop. Cliff Core marks the intake, run summary and individual release. The sculpture uses the workspace blue and a copper seam. Its smaller size keeps the status and next action prominent.
 
-[Stone intake, desktop](previews/stone.png) · [Obsidian intake, phone](previews/obsidian-small.png) · [Simulated review, desktop](previews/inspection.png) · [Simulated review, phone](previews/review-v2-small.png)
+[Stone intake](previews/core-stone.png) ? [Mobile approval](previews/core-approval.png) ? [Release failure](previews/core-recovery.png) ? [Verified release](previews/core-verified.png)
 
-The review captures use a synthetic record intercepted in a Playwright test. The browser labels it as simulated. The application only renders records obtained from the API.
+These screenshots use synthetic data. The approval and release previews show read-only browser fixtures, including a decision-enabled view for dialog testing. The application derives authorization and deployment state from the controller.
 
 ## Primitives and tokens
 
@@ -36,7 +36,7 @@ Start in Stone. Apply the saved choice before paint using the cliff.theme prefer
 - Start with a 4px increment. Separate related controls by 8–12px and report sections by 24px padding and a hairline. Use 8px control corners, 16px sheets, a soft composer shadow and stronger elevation for overlays.
 - A 232px collapsible rail holds the main destinations. At 900px and below the menu opens a modal drawer. Wide reports reserve a 228px context column. At 1120px and below that information moves below the report. At 600px and below ticket rows place status under the subject. Technical output scrolls inside the report.
 - Alt+N targets intake. Tab exposes a skip link and a two-pixel accent outline. Escape dismisses an open dialog and returns focus to its trigger. Use arrow keys in a report tab list. The original ticket stays available from the report.
-- CSS transitions and Motion use approximately 160ms with cubic-bezier(0.2, 0.7, 0.2, 1). Respect reduced motion. Keep the artwork stationary. A save receipt, retry action and restored focus communicate outcomes independently of movement.
+- CSS transitions and Motion use approximately 160ms with cubic-bezier(0.2, 0.7, 0.2, 1). Respect reduced motion. Keep the Core still when motion is reduced. A save receipt, retry action and restored focus communicate outcomes independently of movement.
 - The theme survives refresh. The bearer token lives in the client session in memory. On sign-out the TanStack Query cache is cleared. Use a trusted local browser, synthetic data and the operator API guidance in [backend.md](backend.md).
 
 ## Investigation workspace
@@ -59,6 +59,18 @@ Releases show local source revision, previous and candidate hashes, recorded act
 
 ## Verification
 
-From apps/web run npm ci, npm run lint, npm run build and npm test. Playwright starts the production server on loopback. Install Chromium with npx playwright install chromium or choose an installed browser using PLAYWRIGHT_CHANNEL=msedge. Route interceptions in the existing isolated suite are confined to test contexts. Their synthetic review is explicitly labelled and cannot enable release.
+From apps/web run npm ci, npm run lint, npm run build and npm test. Playwright starts the production server on loopback. Install Chromium with npx playwright install chromium or choose an installed browser using PLAYWRIGHT_CHANNEL=msedge. The simulated run checks that approval is unavailable. A separate read-only browser fixture exercises the confirmation dialogs.
 
 For the independent browser exercise see [the operator workflow](backend.md#browser-exercise). In development, inspect both themes, keyboard focus, narrow widths, a lost connection, incomplete evidence, an outdated decision and a failed investigation. Keep the timeline accessible on compact screens. Check mobile dialogs with long SHA-256 revisions and at increased browser zoom.
+
+## Cliff Core and motion
+
+[Core](../apps/web/app/core.tsx) draws four suspended sections in a fixed SVG view box. The edge, staggered cuts and inset contours stay readable as a flat image. The intake reserves room for the object before hydration. The smaller report version sits beside a visible state and plain-language outcome. It is hidden from assistive technology. Failed investigations include a textual alert. Simulation labels remain visible.
+
+The server snapshot supplies the run state and last saved stage. During a running investigation, the default motion offsets individual cuts. Reproduction compresses them in sequence, diagnosis spreads them with longer pauses, and validation aligns their movement. Review allows a slow drift. Approval and verified activation settle once. A failed run loses saturation and stops. Release pages use the persisted release state. No elapsed-time rule advances a phase and no animation initiates a request.
+
+CSS handles perspective through drawn facets and moves the groups with transforms. There is no WebGL context, per-frame React update or graphics download. A visibility observer pauses the layers outside the viewport. Reduced motion applies before hydration. Settings also lets operators keep Core still independently of their operating system. The local cliff.core preference affects only presentation.
+
+Ordinary interactions use the shared easing curve and 140?280 ms transitions. Use short opacity changes for tabs and technical output, a vertical offset for receipts and confirmations, and horizontal entry for navigation. Reserve continuous movement for Core and explicit loading indicators. Keyboard focus uses an immediate outline. Keep diff scroll regions, the event follow switch and dialog focus independent of animation completion.
+
+Browser checks live in [workspace.spec.ts](../apps/web/tests/workspace.spec.ts). The separate decision preview uses GET-only intercepted fixtures. It checks acknowledgement, dismissal, return focus and release outcomes without sending any decision or activation request. The [operator exercise](backend.md#browser-exercise) covers the real loopback controller.

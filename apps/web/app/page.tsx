@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "./ui";
 import { useSession } from "./workspace";
-import { Ridge } from "./ridge";
+import { CliffCore } from "./core";
 import "./intake.css";
 
 const guide =
@@ -66,7 +66,7 @@ export default function Intake() {
   return (
     <div className="intake">
       <div className="intakeInner">
-        <Ridge />
+        <CliffCore />
         <h1>What went wrong?</h1>
         <p className="intro">Create a support ticket for the Mercury team.</p>
         {submit.isSuccess && !description && (

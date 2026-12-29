@@ -1,4 +1,5 @@
 "use client";
+import { CliffCore } from "./core";
 import Link from "next/link";
 import { useState } from "react";
 import { z } from "zod";
@@ -18,7 +19,10 @@ function Progress({ entry }: { entry: Release }) {
   return (
     <Section title="Deployment activity">
       <div className="flex flex-wrap justify-between">
-        <Status value={entry.state} />
+        <div className="flex items-center gap-3" role="status">
+          <CliffCore state={entry.state} />
+          <Status value={entry.state} />
+        </div>
         <span role="status" className="text-muted">
           {connection}
         </span>

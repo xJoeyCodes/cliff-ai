@@ -1,4 +1,5 @@
 "use client";
+import { CliffCore } from "./core";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
@@ -414,16 +415,24 @@ function Report({ item, review }: { item: Run; review: boolean }) {
   return (
     <div className="caseLayout">
       <div className="min-w-0">
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <Status value={item.state} />
-          {item.simulated && (
-            <span className="text-[13px] font-medium text-[var(--warning)]">
-              Simulated execution
-            </span>
-          )}
-        </div>
-        <div className="mb-6 grid gap-3">
-          <p className="text-muted">{explain(item.state, item.reason)}</p>
+        <div className="runSummary">
+          <CliffCore state={item.state} stage={item.stage} />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3" role="status">
+              <Status value={item.state} />
+              {item.simulated && (
+                <span className="text-[13px] font-medium text-[var(--warning)]">
+                  Simulated execution
+                </span>
+              )}
+            </div>
+            <p
+              className="mt-1 text-muted"
+              role={item.state.includes("failed") ? "alert" : undefined}
+            >
+              {explain(item.state, item.reason)}
+            </p>
+          </div>
           <Cancel item={item} />
         </div>
         {item.scope && <Timeline key={item.id} item={item} />}

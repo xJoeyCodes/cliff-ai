@@ -1,0 +1,132 @@
+.core {
+  width: 142px;
+  aspect-ratio: 160/154;
+  display: block;
+  flex: none;
+  color: #203853;
+  --cycle: 6s;
+  --gap: 0px;
+}
+[data-theme="obsidian"] .core {
+  color: #000;
+}
+.runSummary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.records .core {
+  width: 72px;
+}
+.runSummary > :nth-child(3) {
+  margin-left: auto;
+}
+@media (max-width: 600px) {
+  .runSummary {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .runSummary .core {
+    width: 54px;
+  }
+  .runSummary > div:nth-child(2) {
+    flex: 1 1 calc(100% - 68px);
+  }
+}
+.core .stratum {
+  transform: translateY(calc(var(--n) * var(--gap)));
+  transition: transform 280ms var(--ease);
+}
+.suspension > :nth-child(1) {
+  --n: 1.5;
+  --delay: -1.8s;
+}
+.suspension > :nth-child(2) {
+  --n: 0.5;
+  --delay: -1.2s;
+}
+.suspension > :nth-child(3) {
+  --n: -0.5;
+  --delay: -0.6s;
+}
+.suspension > :nth-child(4) {
+  --n: -1.5;
+  --delay: 0s;
+}
+.core[data-phase="investigating"] {
+  --cycle: 3.6s;
+  --gap: 2px;
+}
+.core[data-phase="reproducing"] {
+  --cycle: 2.6s;
+  --gap: -2px;
+}
+.core[data-phase="diagnosing"] {
+  --cycle: 4.6s;
+  --gap: 3px;
+}
+.core[data-phase="validating"] {
+  --cycle: 2.4s;
+  --gap: -3px;
+}
+.core[data-phase="review"] {
+  --cycle: 8s;
+  --gap: -1px;
+}
+.core:is([data-phase="completed"], [data-phase="failed"]) {
+  --gap: -4px;
+}
+.core[data-phase="failed"] {
+  filter: grayscale(0.85);
+  opacity: 0.75;
+}
+@keyframes hoverCore {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes cutShift {
+  50% {
+    translate: calc(var(--n) * 3px) calc(var(--n) * 2px);
+  }
+}
+@keyframes alignCuts {
+  50% {
+    translate: 0 calc(var(--n) * -2px);
+  }
+}
+@keyframes settleCore {
+  from {
+    translate: 0 -5px;
+  }
+  65% {
+    translate: 0 1px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .core .suspension {
+    animation: hoverCore var(--cycle) ease-in-out infinite;
+  }
+  .core:is([data-phase="investigating"], [data-phase="diagnosing"]) .stratum {
+    animation: cutShift var(--cycle) ease-in-out var(--delay) infinite;
+  }
+  .core[data-phase="diagnosing"] .stratum {
+    animation-timing-function: cubic-bezier(0.7, 0, 0.3, 1);
+  }
+  .core:is([data-phase="reproducing"], [data-phase="validating"]) .stratum {
+    animation: alignCuts var(--cycle) ease-in-out infinite;
+  }
+  .core[data-phase="reproducing"] .stratum {
+    animation-delay: calc(var(--delay) * 0.24);
+  }
+  .core[data-phase="completed"] .suspension {
+    animation: settleCore 520ms var(--ease) both;
+  }
+  .core[data-phase="failed"] .suspension {
+    animation: none;
+  }
+  .core:not([data-visible]) :is(.suspension, .stratum) {
+    animation-play-state: paused;
+  }
+}

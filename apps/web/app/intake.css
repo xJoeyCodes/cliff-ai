@@ -10,11 +10,8 @@
   text-align: center;
   min-width: 0;
 }
-.ridge {
-  color: var(--primary);
-  margin: 0 auto 26px;
-  width: min(380px, 80%);
-  height: auto;
+.intake .core {
+  margin: 0 auto 18px;
 }
 .intro {
   margin-top: 10px;
@@ -83,8 +80,8 @@
     padding: 5svh 18px 10svh;
     display: block;
   }
-  .ridge {
-    margin-bottom: 22px;
+  .intake .core {
+    width: 116px;
   }
   .editor {
     margin-top: 25px;
@@ -114,9 +111,9 @@
   .intake {
     padding-bottom: 4vh;
   }
-  .ridge {
-    width: 250px;
-    margin-bottom: 16px;
+  .intake .core {
+    width: 96px;
+    margin-bottom: 12px;
   }
 }
 .receipt {

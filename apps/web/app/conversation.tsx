@@ -2,7 +2,7 @@
 import { useRef, useState, useEffect, FormEvent } from "react";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, LockKeyhole, RotateCw } from "lucide-react";
+import { ArrowUp, Ellipsis, X, LockKeyhole, RotateCw } from "lucide-react";
 import { useSession } from "./workspace";
 import { useActor } from "./client";
 import "./channels.css";
@@ -118,11 +118,68 @@ export function StatusLine({ item }: { item: Summary }) {
     </span>
   );
 }
+function Actions({
+  commands,
+  change,
+}: {
+  commands: string[];
+  change: (value: string) => void;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function outside(event: Event) {
+      if (menu.current && !menu.current.contains(event.target as Node))
+        menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, []);
+  return (
+    <details
+      className="chatActions"
+      ref={menu}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && menu.current) {
+          menu.current.open = false;
+          menu.current.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <summary aria-label="Conversation actions" title="Conversation actions">
+        <Ellipsis size={19} />
+      </summary>
+      <div>
+        {commands.map((x) => (
+          <button
+            type="button"
+            key={x}
+            onClick={() => {
+              if (menu.current) menu.current.open = false;
+              change(x);
+            }}
+          >
+            {labels[x]}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
 function Composer({
+  mode,
+  select,
+  commands,
   thread,
   team,
   path,
 }: {
+  mode: string;
+  select: (value: string) => void;
+  commands: string[];
   thread: Summary;
   team: boolean;
   path: string;
@@ -130,31 +187,12 @@ function Composer({
   const actor = useActor();
   const { token } = useSession();
   const cache = useQueryClient();
-  const [mode, select] = useState("reply"),
-    [draft, setDraft] = useState<Record<string, string>>({});
-  const [feedback, result] = useState("");
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (mode !== "reply") input.current?.focus();
+  }, [mode]);
   const value = draft[mode] ?? "";
-  const commands = ["reply"];
-  const allowed =
-    team && ["engineer", "demo"].includes(actor.data?.capability ?? "");
-  if (team) {
-    if (["open", "waiting"].includes(thread.status)) commands.push("ask");
-    if (allowed) {
-      if (
-        thread.kind === "feature" &&
-        ["proposed", "deferred"].includes(thread.status)
-      ) {
-        commands.push("accept");
-        if (thread.status === "proposed") commands.push("defer");
-        commands.push("decline");
-      } else if (
-        !["proposed", "deferred", "declined"].includes(thread.status)
-      ) {
-        commands.push(thread.status === "resolved" ? "reopen" : "resolve");
-      }
-    }
-    commands.push("note");
-  }
   const action = useMutation({
     mutationFn: async () =>
       call(path, z.object({ id: z.string() }), team ? token : "", {
@@ -163,7 +201,7 @@ function Composer({
       }),
     onSuccess: () => {
       setDraft({ ...draft, [mode]: "" });
-      result(mode === "note" ? "Internal note saved" : "Message sent");
+      if (input.current) input.current.style.height = "auto";
       select("reply");
     },
     onSettled: () =>
@@ -201,48 +239,33 @@ function Composer({
       }}
       className={"replybox " + (privateNote ? "private" : "")}
     >
-      {team && (
-        <div className="replyChoices">
-          <select
-            value={mode}
-            aria-label="Message type"
-            disabled={action.isPending}
-            onChange={(e) => {
-              select(e.target.value);
-              result("");
-              action.reset();
-            }}
-          >
-            {commands.map((x) => (
-              <option key={x} value={x}>
-                {labels[x]}
-              </option>
-            ))}
-          </select>
+      {mode !== "reply" && (
+        <div className="actionContext">
+          {privateNote && <LockKeyhole size={13} />}
+          <strong>{labels[mode]}</strong>
           <span>
-            {privateNote ? (
-              <>
-                <LockKeyhole size={14} /> Team only
-              </>
-            ) : (
-              "Visible to " + thread.author
-            )}
+            {privateNote ? "Team only" : "Visible to " + thread.author}
           </span>
+          <button
+            type="button"
+            aria-label="Return to reply"
+            disabled={action.isPending}
+            onClick={() => select("reply")}
+          >
+            <X size={15} />
+          </button>
         </div>
       )}
-      {["accept", "defer", "decline"].includes(mode) && (
-        <p className="decision-hint">
-          Explain the product decision to the customer. A separate engineering
-          review is required to ship code.
-        </p>
-      )}
       <textarea
+        ref={input}
+        rows={1}
         maxLength={2400}
         required
         value={value}
         onChange={(e) => {
           setDraft({ ...draft, [mode]: e.target.value });
-          result("");
+          e.target.style.height = "auto";
+          e.target.style.height = e.target.scrollHeight + "px";
         }}
         disabled={action.isPending}
         placeholder={
@@ -254,30 +277,22 @@ function Composer({
         }
         aria-label={privateNote ? "Internal note" : "Message"}
       />
-      <div className="sendrow">
-        <span role="status">
-          {action.error ? (
-            <span role="alert">{action.error.message}</span>
-          ) : (
-            feedback || "Ctrl + Enter to send"
-          )}
-        </span>
-        <button
-          className="btn primary"
-          disabled={
-            !value.trim() || action.isPending || !commands.includes(mode)
-          }
-        >
-          {action.isPending
-            ? "Sending…"
-            : privateNote
-              ? "Save note"
-              : mode === "reply"
-                ? "Send"
-                : labels[mode]}{" "}
-          <ArrowUp size={15} />
-        </button>
-      </div>
+      <button
+        type="submit"
+        className="sendArrow"
+        aria-label={
+          privateNote
+            ? "Save internal note"
+            : mode === "reply"
+              ? "Send message"
+              : labels[mode]
+        }
+        title="Ctrl + Enter"
+        disabled={!value.trim() || action.isPending || !commands.includes(mode)}
+      >
+        <ArrowUp size={18} aria-hidden="true" />
+      </button>
+      {action.error && <span role="alert">{action.error.message}</span>}
     </form>
   );
 }
@@ -301,6 +316,8 @@ export function Conversation({
     staleTime: 0,
   });
   const item = log.data;
+  const actor = useActor();
+  const [mode, select] = useState("reply");
   const wrap = useRef<HTMLDivElement>(null),
     follow = useRef(true);
   const [missed, setMissed] = useState(false);
@@ -317,6 +334,25 @@ export function Conversation({
     return (
       <div role="status">{log.error?.message ?? "Opening conversation…"}</div>
     );
+  const commands = ["reply"];
+  const allowed =
+    team && ["engineer", "demo"].includes(actor.data?.capability ?? "");
+  if (team) {
+    if (["open", "waiting"].includes(item.status)) commands.push("ask");
+    if (allowed) {
+      if (
+        item.kind === "feature" &&
+        ["proposed", "deferred"].includes(item.status)
+      ) {
+        commands.push("accept");
+        if (item.status === "proposed") commands.push("defer");
+        commands.push("decline");
+      } else if (!["proposed", "deferred", "declined"].includes(item.status)) {
+        commands.push(item.status === "resolved" ? "reopen" : "resolve");
+      }
+    }
+    commands.push("note");
+  }
   const groups: Record<string, string> = {
     accept: "Accepted for planning",
     defer: "Deferred",
@@ -328,6 +364,9 @@ export function Conversation({
   return (
     <section className="discussion" aria-label="Conversation">
       <header>
+        {team && actor.data && actor.data.capability !== "preview" && (
+          <Actions commands={commands} change={select} />
+        )}
         <div className="caseLabel">
           {labels[item.kind]} <span> · #{id.slice(0, 8)}</span>
         </div>
@@ -412,7 +451,14 @@ export function Conversation({
         </button>
       )}
       {log.isError && <p role="alert">Updates paused. {log.error.message}</p>}
-      <Composer thread={item} team={team} path={path} />
+      <Composer
+        mode={mode}
+        select={select}
+        commands={commands}
+        thread={item}
+        team={team}
+        path={path}
+      />
     </section>
   );
 }

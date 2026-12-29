@@ -12,9 +12,6 @@
 .shopLink,
 .customerbar,
 .portalTabs button,
-.replyChoices,
-.replyChoices span,
-.sendrow,
 .shopPreview header,
 .draftfoot,
 .byline,
@@ -291,7 +288,6 @@
 .requestRow > div,
 .byline,
 .switchline,
-.sendrow,
 .draftfoot {
   justify-content: space-between;
   flex-wrap: wrap;
@@ -301,8 +297,6 @@
 .desk-state,
 .byline,
 .switchline,
-.replyChoices span,
-.sendrow span,
 .draftfoot span,
 .requestRow > p,
 .mailTag time {
@@ -490,33 +484,96 @@
 .replybox {
   border: 1px solid var(--border);
   background: var(--card);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  padding: 12px;
+  border-radius: 22px;
+  padding: 5px 6px 5px 15px;
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: end;
+  column-gap: 8px;
   margin: 8px 0 3px;
 }
 .replybox:focus-within {
   border-color: var(--primary);
 }
-.replybox textarea {
+.discussion .replybox textarea {
   border: 0;
-  padding: 4px;
+  padding: 5px 0;
   outline: none;
-  resize: vertical;
-  max-height: 22svh;
-  line-height: 1.5;
-  min-height: 60px;
+  resize: none;
+  max-height: 20svh;
+  line-height: 22px;
+  min-height: 32px;
+  min-width: 0;
   background: transparent;
+  width: 100%;
+  grid-column: 1;
 }
-.replyChoices {
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 8px;
-  justify-content: space-between;
+.discussion .sendArrow,
+.chatActions summary {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 50%;
+  list-style: none;
+}
+.discussion .sendArrow {
+  background: var(--foreground);
+  color: var(--background);
+}
+.discussion .sendArrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.actionContext,
+.replybox [role="alert"] {
+  grid-column: 1/-1;
+  font-size: 12px;
+  padding: 4px 5px 3px 0;
+}
+.actionContext {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex-wrap: wrap;
 }
-.replyChoices select,
+.actionContext button {
+  margin-left: auto;
+  padding: 3px;
+}
+.chatActions {
+  position: relative;
+  float: right;
+  z-index: 5;
+}
+.chatActions summary::-webkit-details-marker {
+  display: none;
+}
+.chatActions summary:hover,
+.chatActions[open] summary,
+.chatActions button:hover {
+  background: var(--sidebar);
+}
+.chatActions > div {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  background: var(--card);
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  width: 188px;
+}
+.chatActions button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 14px;
+}
 .inboxFilters select {
   border-radius: 8px;
   border: 1px solid var(--border);

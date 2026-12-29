@@ -50,9 +50,16 @@ test("Mercury customer and team share a feature discussion", async ({
       .filter({ hasText: subject })
       .first()
       .click();
-    const choice = page.getByLabel("Message type");
     async function send(mode: string, body: string) {
-      await choice.selectOption(mode);
+      if (mode !== "reply") {
+        await page.getByLabel("Conversation actions").click();
+        await page
+          .locator(".chatActions button")
+          .filter({
+            hasText: mode === "note" ? "Internal note" : "Accept for planning",
+          })
+          .click();
+      }
       await page.locator(".replybox textarea").fill(body);
       await page.locator(".replybox button").last().click();
       await expect(
@@ -86,7 +93,12 @@ test("Mercury customer and team share a feature discussion", async ({
         .getByText("Accepted for investigation.")
         .first(),
     ).toBeVisible({ timeout: 24000 });
+    await expect(customer.locator(".replybox textarea")).toHaveValue("");
+    expect(
+      await customer.locator(".replybox").evaluate((el) => el.clientHeight),
+    ).toBeLessThanOrEqual(48);
     await customer.reload();
+    await expect(customer.locator(".replybox")).toBeVisible({ timeout: 35000 });
     await expect(
       customer.locator(".discussion").getByText("Discuss CSV scope internally"),
     ).toHaveCount(0);

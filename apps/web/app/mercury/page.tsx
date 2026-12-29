@@ -324,9 +324,11 @@ export default function Mercury() {
   const user = me.data;
   const active =
     selection ??
-    user?.items.find(
-      (item) => item.id === sessionStorage.getItem("mercury.active"),
-    )?.id;
+    (user && typeof window !== "undefined"
+      ? user.items.find(
+          (item) => item.id === window.sessionStorage.getItem("mercury.active"),
+        )?.id
+      : undefined);
   const blocked = me.error instanceof DeskError && me.error.status === 401;
   const rows =
     user?.items.filter((r) => !released || r.progress === "Fix available") ??

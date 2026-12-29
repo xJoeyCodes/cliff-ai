@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import ssl
 import re
 from typing import Protocol
 
@@ -83,7 +84,9 @@ class Gemini:
             "toolConfig": {"functionCallingConfig": {"mode": "ANY"}},
             "generationConfig": {"maxOutputTokens": 2048, "candidateCount": 1},
         }
-        async with httpx.AsyncClient(timeout=limits.timeout, trust_env=False) as client:
+        async with httpx.AsyncClient(
+            timeout=limits.timeout, trust_env=False, verify=ssl.create_default_context()
+        ) as client:
             response = await client.post(
                 self.url, json=body, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
             )

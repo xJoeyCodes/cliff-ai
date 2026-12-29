@@ -383,7 +383,7 @@ function ReviewView({
                 ))}
               </dl>
             </Section>
-            {!simulated && report.execution === "live" ? (
+            {simulated === false && report.execution === "live" ? (
               <Decisions
                 id={id}
                 value={value}

@@ -258,3 +258,17 @@
 .records code {
   overflow-wrap: anywhere;
 }
+
+.caseLayout [role="tabpanel"] > section {
+  max-width: 100%;
+}
+.context dd,
+.caseLayout div {
+  overflow-wrap: anywhere;
+}
+.caseLayout [role="tabpanel"] :where(table, code) {
+  overflow-wrap: normal;
+}
+.caseLayout [role="tabpanel"] code:not(pre code, td code) {
+  overflow-wrap: anywhere;
+}

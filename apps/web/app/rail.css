@@ -135,3 +135,17 @@ kbd {
     min-height: 43px;
   }
 }
+
+@media (max-width: 420px) {
+  .bar {
+    gap: 4px;
+  }
+  .bar > div:first-child {
+    min-width: 0;
+  }
+  .bar > div:first-child > span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

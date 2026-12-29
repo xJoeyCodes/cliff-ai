@@ -41,6 +41,13 @@ function matches(left: Binding, right: Binding) {
   );
 }
 function canAct(live: Review, verb: Action) {
+  if (
+    live.report.execution !== "live" ||
+    live.report.baseline !== live.change.baseline ||
+    live.report.candidate !== live.change.revision
+  )
+    return false;
+
   if (verb === "release")
     return !!(
       live.verified &&
@@ -75,7 +82,8 @@ function Confirmation({
   const [ack, setAck] = useState(false);
   const release = action === "release";
   const base = "investigations/" + id;
-  const stale = !!locked && !matches(locked, value.change);
+  const stale =
+    !!locked && (!matches(locked, value.change) || !canAct(value, action));
   const submit = useMutation({
     retry: false,
     mutationFn: async (bound: Binding) => {
@@ -90,7 +98,11 @@ function Confirmation({
         );
       if (release) {
         const slot = await fetchRecord("mercury", target, token);
-        if (slot.busy || (slot.revision && slot.revision !== slot.baseline))
+        if (
+          !slot.ready ||
+          slot.busy ||
+          (slot.revision && slot.revision !== slot.baseline)
+        )
           throw new Error(
             "Mercury changed or is busy. Refresh the release record.",
           );
@@ -296,6 +308,10 @@ export function Decisions({
             </Notice>
           ) : !slot.data ? (
             <p>Checking live revision…</p>
+          ) : !slot.data.ready ? (
+            <p role="alert">
+              Mercury is offline. Start the local demo before releasing.
+            </p>
           ) : slot.data.busy ? (
             <p>Another release or recovery is active.</p>
           ) : slot.data.revision &&
@@ -308,6 +324,11 @@ export function Decisions({
             </div>
           )}
         </>
+      )}
+      {!open && !decision && value.stage === pending && (
+        <p role="alert">
+          Review identity mismatch. Refresh the record before making a decision.
+        </p>
       )}
       {!open && value.stage !== "approved" && (
         <Link className="text-accent" href="/releases">

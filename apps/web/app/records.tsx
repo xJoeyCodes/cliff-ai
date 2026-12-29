@@ -1,6 +1,8 @@
 "use client";
 import { CliffCore } from "./core";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { fetchRecord } from "./client";
 import {
   useCallback,
   useRef,
@@ -539,6 +541,59 @@ function List({ area }: { area: string }) {
     </>
   );
 }
+function DeleteTicket({ id }: { id: string }) {
+  const { token } = useSession();
+  const router = useRouter();
+  const cache = useQueryClient();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function remove() {
+    if (
+      pending ||
+      !window.confirm(
+        "Delete this ticket from the engineering inbox and customer portal? This cannot be undone in the app. Engineering history is retained.",
+      )
+    )
+      return;
+    setPending(true);
+    try {
+      await fetchRecord(
+        "tickets/" + id,
+        z.object({ id: z.string(), state: z.literal("deleted") }),
+        token,
+        undefined,
+        undefined,
+        "DELETE",
+      );
+      await cache.cancelQueries({
+        predicate: (q) => String(q.queryKey[0]).startsWith("tickets"),
+      });
+      cache.removeQueries({ queryKey: ["tickets/" + id] });
+      await cache.invalidateQueries();
+      router.replace("/inbox");
+    } catch (e) {
+      setError(
+        e instanceof Error && "status" in e && e.status === 409
+          ? "Finish or cancel active work and decide any pending reviews before deleting."
+          : "Could not delete this ticket. Refresh and try again.",
+      );
+      setPending(false);
+    }
+  }
+  return (
+    <div className="mt-3">
+      <button
+        className="btn text-[13px]"
+        style={{ color: "var(--destructive)" }}
+        disabled={pending}
+        onClick={remove}
+      >
+        {pending ? "Deleting..." : "Delete ticket"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
 function Work({
   item,
   thread,
@@ -713,12 +768,14 @@ function Work({
                   )}
               </div>
             ))}
+          {engineer && <DeleteTicket id={item.id} />}
         </aside>
       )}
     </div>
   );
 }
 function TicketView({ id }: { id: string }) {
+  const identity = useActor();
   const markSeen = useCallback((thread: import("./conversation").Summary) => {
     if (document.hidden) return;
     const read = seenThreads();
@@ -755,6 +812,9 @@ function TicketView({ id }: { id: string }) {
                 </p>
               </Section>
               <Begin ticket={item} />
+              {identity.data?.capability === "engineer" && (
+                <DeleteTicket id={item.id} />
+              )}
             </>
           )}
           {!item.conversation && (

@@ -145,10 +145,11 @@ export async function fetchRecord<T>(
   token: string,
   signal?: AbortSignal,
   body?: object,
+  method?: "DELETE",
 ): Promise<T> {
   try {
     const response = await fetch("/api/" + path, {
-      method: body ? "POST" : "GET",
+      method: method ?? (body ? "POST" : "GET"),
       headers: {
         ...access(token),
         ...(body ? { "Content-Type": "application/json" } : {}),

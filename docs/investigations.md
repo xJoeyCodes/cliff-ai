@@ -4,7 +4,7 @@ The entry point is an operator command from the repository root. Use a trusted f
 
     python -c "from sandbox.manager import build; build()"
 
-Supply GEMINI_MODEL and GEMINI_API_KEY through the process environment. Pick a Gemini model with function calling. The investigator uses the fixed Google endpoint. The older triage demo has separate configuration. No provider or browser fallback occurs.
+Supply GEMINI_MODEL and GEMINI_API_KEY through the process environment. Pick a Gemini model with function calling. The investigator uses the fixed Google endpoint. The standalone graph example accepts an injected classifier. No provider or browser fallback occurs.
 
     (Get-Content evals/mercury/cases.json -Raw | ConvertFrom-Json)[0].ticket | python -m apps.api.investigator delivery
 

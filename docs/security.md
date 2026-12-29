@@ -1,0 +1,43 @@
+# Security review
+
+## Deployment envelope
+
+Use one developer-owned computer, loopback listeners, a trusted full Git history, synthetic customer descriptions, one reviewed shop and one trusted Docker daemon. Anyone who controls the checkout, database file, API process, package environment, worker build or Docker daemon can subvert this demo. Restrict filesystem access accordingly.
+
+### Findings addressed
+
+| Boundary | Inspection and change | Evidence |
+|---|---|---|
+| Provider credentials | Removed the obsolete configurable classifier transport. The investigator validates its model identifier, uses the fixed Gemini HTTPS origin with environment proxy discovery disabled and puts the key in a request header. Values are filtered before JSON serialization to catch characters escaped by JSON. | [Provider adapter](../apps/api/investigator/provider.py) and [escaped-key test](../tests/test_provider.py) |
+| Case isolation | The operator exports only pinned files and reads bounded regular Git blobs. Protected source and requirements were removed from agent listings and search. Direct path access is restricted to two exact filenames. | [Sandbox broker](../sandbox/manager.py) and [negative tool tests](../tests/test_policy.py) |
+| Evidence integrity | The old review comparison silently omitted a row whose computed digest disagreed with the stored value. Review now denies the binding if **any** attached image fails its digest check before comparing the reference set. | [Proof and mutation tests](../tests/test_review.py) |
+| Decision integrity | Extended negative coverage to two unauthorized identities at approval and after a valid approval at release. Also tested individual mutations of all four bound fields at both actions and verified the release table stayed empty. | [Backend scenarios](../tests/test_backend.py) |
+| Web dependencies | Removed the unused animation context and four now-unreferenced runtime packages from the lock. Existing CSS owns reduced motion and still mode. | [Manifest](../apps/web/package.json) and [browser tests](../apps/web/tests/workspace.spec.ts) |
+
+### Threats and remaining exposure
+
+1. **Identity and authority.** The FastAPI dependency checks two environment bearer identities using constant-time comparison and fails closed on ambiguous or missing identity. Public intake can submit fictional descriptions. It cannot claim authority. Engineers can start scoped work and inspect evidence. Capability checks run on the server, regardless of disabled buttons or user-supplied role strings. Two people sharing one engineer value are indistinguishable. There is no federation, MFA, independent second reviewer, throttled public intake or tenant isolation. Loopback HTTP trusts other local processes and browser extensions.
+2. **Instructions arriving as data.** Model input can contain tickets, clipped logs, file content and prior observations. These are untrusted even when they look like policy or function calls. A prompt marks their provenance, then the engine independently checks state, allowed operations, required arguments, strict types and budgets. No proposal can supply its own validation status. The negative scripted action tests policy rejection. Live prompt-injection resistance remains unmeasured. Never include customer data, secrets or traces in support examples.
+3. **Tool and patch boundaries.** The agent chooses typed operations with finite route, path and UI action sets. Search is bounded. No model-provided shell command, filesystem join, arbitrary endpoint, URL or Docker argument reaches the runtime. The grammar accepts a single exact edit at a scope-specific line in shop.py and compares the full canonical diff. Files such as CI, infrastructure, broker policy, tests, approvals and authentication are outside the edit language. This grammar severely limits real-world utility and remains a security-critical component.
+4. **Containment.** The trusted host runs fixed Docker commands under deadlines, using immutable image identity per run, a non-root UID, capability drops, no privilege escalation, read-only root, bounded temporary space and CPU, memory, PID and output limits. Probes join only the private app network namespace. The service and test containers have networking disabled. There are no host repository mounts, credentials or Docker socket in the case. The application, worker and the pinned ordinary suite are trusted. Test source is excluded from model tools. Protected assertions remain host-controlled. A shared Docker kernel and trusted application grammar are unsuitable for arbitrary repositories. The script-only adapter uses host Python and is limited to reviewed, deterministic fixtures.
+5. **Approval and races.** A controller-owned evidence record binds the full baseline, diff digest, exact candidate hash and canonical proof. The reviewer and executor check baseline behavior, candidate observations, existing tests, investigation identity, current actor and server state. SQLite write transactions and a single release lane serialize claims. Activation rechecks the live source and binding, updates the pointer conditionally and invalidates competing approvals. Busy and stale trials, denied roles, interrupted work and injected rollback are exercised in the controls suite. The same shared demo identity may approve and request promotion. A local database owner can forge records. These hashes bind data under a trusted controller. They provide no independent signature or tamper-proof audit.
+6. **Evidence and logging.** Evidence IDs are validated opaque identifiers. A PNG fetch requires engineer capability, run ownership of that image and a matching SHA-256. The API sends no-store and nosniff. The browser verifies the bytes before displaying them and revokes object URLs on close. Text, logs and diffs render as text. Ticket fields and comments pass through a best-effort filter. Screenshots can contain secrets that pattern matching misses. The UI keeps the bearer in session memory. Disable external tracing, inspect reports privately, and treat browser output folders, SQLite and ignored reports as sensitive.
+7. **Recovery and data lifetime.** The demo trusts pinned fixture code and loads one reviewed module into the API process. Recovery checks the prior slot before reopening the release lane. Use a single local worker and monitor resource consumption. There is no service-wide quota, automatic artifact expiry or hostile-code isolation. Keep the local database and any backup in a private, unsynchronized directory.
+
+### Repository and supply-chain checks
+
+The review included tracked paths, all reachable local Git patches and earlier changes on the current branch. The credential scan looked for several cloud key formats, private keys, bearer assignments, password assignments, credentials in URLs and token-like strings. Two history matches resolved to synthetic HTTP role fixtures and the browser's test-only bearer. No real credential was identified. The scan cannot recognize every private string, encrypted blob, deleted remote ref, untracked file or screenshot detail. It did not rewrite history or publish anything. On a suspected leak rotate the credential first, then coordinate any history repair with the owner.
+
+The environment had no Docker CLI or pip-audit. The npm advisory endpoint failed certificate verification, including a retry with system trust enabled. Advisory coverage remains incomplete. The existing shared Python environment reported two transitive conflicts from an unrelated installed LangChain distribution. Use the documented isolated environment. The web dependency lock is committed. Python requirements pin direct dependencies. The Docker base and transitive packages can drift. Production deployment would require stronger identity, signed and reproducible builds, restricted secrets, rate controls, isolated VMs, encrypted transport and an independent append-only audit store.
+
+Recheck on a trusted machine with current certificate roots. The following commands use advisory services and may transmit package names and versions. Run them from a clean operator shell. Keep findings local. Review upgrades individually and rerun the regression gates.
+
+```sh
+python -m pip check
+python -m pip install pip-audit
+python -m pip_audit -r apps/api/requirements.txt
+python -m pip_audit -r apps/demo-app/requirements.txt
+npm --prefix apps/web audit
+```
+
+For a second Git scan, run a locally installed Gitleaks with redacted output against the full clone, including local branches. Keep normal certificate verification enabled. A SQL backup, SSH key or bearer value belongs outside the repository even if Git ignores its filename.

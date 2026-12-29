@@ -36,7 +36,7 @@ Start in Stone. Apply the saved choice before paint using the cliff.theme prefer
 - Start with a 4px increment. Separate related controls by 8–12px and report sections by 24px padding and a hairline. Use 8px control corners, 16px sheets, a soft composer shadow and stronger elevation for overlays.
 - A 232px collapsible rail holds the main destinations. At 900px and below the menu opens a modal drawer. Wide reports reserve a 228px context column. At 1120px and below that information moves below the report. At 600px and below ticket rows place status under the subject. Technical output scrolls inside the report.
 - Alt+N targets intake. Tab exposes a skip link and a two-pixel accent outline. Escape dismisses an open dialog and returns focus to its trigger. Use arrow keys in a report tab list. The original ticket stays available from the report.
-- CSS transitions and Motion use approximately 160ms with cubic-bezier(0.2, 0.7, 0.2, 1). Respect reduced motion. Keep the Core still when motion is reduced. A save receipt, retry action and restored focus communicate outcomes independently of movement.
+- CSS transitions use approximately 160ms with cubic-bezier(0.2, 0.7, 0.2, 1). Respect reduced motion. Keep the Core still when motion is reduced. A save receipt, retry action and restored focus communicate outcomes independently of movement.
 - The theme survives refresh. The bearer token lives in the client session in memory. On sign-out the TanStack Query cache is cleared. Use a trusted local browser, synthetic data and the operator API guidance in [backend.md](backend.md).
 
 ## Investigation workspace

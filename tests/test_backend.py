@@ -146,6 +146,13 @@ def test_release(client, monkeypatch):
     from apps.api import mercury
 
     path, change = candidate(client, monkeypatch)
+    from sandbox.manager import PROFILES
+    from sandbox.engine.worker import observe
+
+    spec, failing, passing = PROFILES["delivery"]
+    main.app.state.live.ready()
+    with TestClient(main.app.state.live) as store:
+        assert observe({"spec": spec}, store) == failing
     request = path + "/releases"
     assert client.post(request, headers=SUPPORT, json=change).status_code == 403
     assert client.post(request, headers=ENGINEER, json=change).status_code == 409
@@ -165,6 +172,7 @@ def test_release(client, monkeypatch):
     assert client.post(request, headers=ENGINEER, json=change).status_code == 409
     with TestClient(main.app.state.live) as shop:
         assert shop.get("/_revision").json()["revision"] == change["revision"]
+        assert observe({"spec": spec}, shop) == passing
     restored = mercury.Live(main.engine)
     try:
         restored.ready()
@@ -390,3 +398,33 @@ def test_workspace_access(client, monkeypatch):
     )
     assert client.get("/mercury", headers=SUPPORT).status_code == 403
     assert client.get("/mercury", headers=ENGINEER).json()["revision"] is None
+
+
+@pytest.mark.parametrize(
+    "identity,expected", [(None, 401), (SUPPORT, 403)], ids=["anonymous", "support"]
+)
+def test_authorization_boundary(client, monkeypatch, identity, expected):
+    path, binding = candidate(client, monkeypatch)
+    decision = dict(**binding, decision="approve")
+    assert client.post(path + "/review", headers=identity, json=decision).status_code == expected
+    approve(client, path, binding)
+    # Exercise authorization even with an otherwise valid, approved change.
+    assert client.post(path + "/releases", headers=identity, json=binding).status_code == expected
+    assert client.get("/releases", headers=ENGINEER).json() == []
+
+
+def test_exact_review_binding(client, monkeypatch):
+    path, change = candidate(client, monkeypatch)
+    for name in change:
+        wrong = {**change, name: "0" * len(change[name])}
+        assert (
+            client.post(
+                path + "/review", headers=ENGINEER, json=dict(**wrong, decision="approve")
+            ).status_code
+            == 409
+        )
+    approve(client, path, change)
+    for name in change:
+        wrong = {**change, name: "0" * len(change[name])}
+        assert client.post(path + "/releases", headers=ENGINEER, json=wrong).status_code == 409
+    assert client.get("/releases", headers=ENGINEER).json() == []

@@ -10,7 +10,7 @@ export default async function Page({
     !["inbox", "investigations", "releases", "settings", "reviews"].includes(
       area,
     ) ||
-    (record &&
+    (record?.length &&
       (!/^[a-f0-9]{32}$/.test(record[0]) ||
         record.length !== 1 ||
         area === "settings"))

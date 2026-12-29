@@ -337,3 +337,24 @@ test("GET-only fixtures exercise mobile review, release focus and terminal statu
   await expect(page.getByText(/Fixture: post-release/)).toBeVisible();
   await capture("verified-release");
 });
+
+test("sidebar opens every list and supports a direct reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.goto("/");
+  for (const area of [
+    "inbox",
+    "investigations",
+    "reviews",
+    "releases",
+    "settings",
+  ]) {
+    await page.locator('aside a[href="/' + area + '"]').click();
+    await expect(page).toHaveURL("/" + area);
+    const title = page.getByRole("main").getByRole("heading", { level: 1 });
+    await expect(title).toHaveText(new RegExp("^" + area + "$", "i"));
+    await page.reload();
+    await expect(title).toHaveText(new RegExp("^" + area + "$", "i"));
+  }
+});

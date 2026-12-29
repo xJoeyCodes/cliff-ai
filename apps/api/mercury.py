@@ -189,7 +189,10 @@ def promote(engine, slot, rid, expected):
                         .values(status="stale")
                     )
                     db.transition(conn, other, "approval_invalidated", terminal=True)
+                from apps.api.desk import notify_verified
+
                 finish(conn, item, "verified", json.dumps(observed))
+                notify_verified(conn, item.run)
         except Exception:
             slot.active, slot.revision = previous
             outcome = "release_failed"

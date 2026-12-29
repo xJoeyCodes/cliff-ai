@@ -124,3 +124,43 @@ def test_demo_chat_is_opt_in_and_cannot_ship(client, monkeypatch):  # noqa: F811
                 ).status_code
                 == 401
             )
+
+
+def test_feedback_requires_verified_release(client, monkeypatch):  # noqa: F811
+    from apps.api import store as db, desk
+
+    with TestClient(main.app) as shopper:
+        assert account(shopper, "cedar").status_code == 200
+        draft = {"kind": "problem", "subject": "Checkout fails", "body": "Saved address rejected."}
+        key = shopper.post(ROOT + "/threads", headers=HEAD, json=draft).json()["id"]
+        url = ROOT + "/threads/" + key
+        target = url + "/confirmation"
+
+        def feedback(fixed):
+            return shopper.post(target, headers=HEAD, json={"sequence": seq, "fixed": fixed})
+
+        seq = shopper.get(url, headers=HEAD).json()["sequence"]
+        assert feedback(True).status_code == 409
+        # Recreate the verified slot in the disposable database.
+        with db.write(main.engine) as conn:
+            db.transition(conn, key, "verified", terminal=True)
+            conn.execute(
+                db.live.insert()
+                .prefix_with("OR IGNORE")
+                .values(id="mercury", run=key, revision="fixture")
+            )
+            conn.execute(db.live.update().where(db.live.c.id == "mercury").values(run=key))
+            desk.notify_verified(conn, key)
+        record = shopper.get(url, headers=HEAD).json()
+        seq = record["sequence"]
+        assert record["messages"][-1]["type"] == "verified"
+        assert feedback(False).status_code == 201
+        assert feedback(True).status_code == 409
+        reopened = shopper.get(url, headers=HEAD).json()
+        assert reopened["status"] == "open"
+        assert len(reopened["messages"]) == 3
+        with db.write(main.engine) as conn:
+            desk.notify_verified(conn, key)
+        seq = shopper.get(url, headers=HEAD).json()["sequence"]
+        assert feedback(True).status_code == 201
+        assert shopper.get(url, headers=HEAD).json()["status"] == "resolved"

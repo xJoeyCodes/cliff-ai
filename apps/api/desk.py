@@ -41,6 +41,11 @@ class Reply(Input):
     body: Text
 
 
+class Confirmation(Input):
+    sequence: int = Field(gt=0)
+    fixed: bool
+
+
 class TeamReply(Reply):
     action: Literal["reply", "note", "ask", "accept", "defer", "decline", "resolve", "reopen"] = (
         "reply"
@@ -179,6 +184,19 @@ def reply(conn, t, actor, body, action):
     return {"id": t.id}
 
 
+def notify_verified(conn, run):
+    ticket = db.row(conn, db.runs, run).ticket
+    if db.row(conn, db.threads, ticket):
+        message(
+            conn,
+            ticket,
+            "engineer",
+            "verified",
+            "Mercury has been updated. The reported case passed after release. "
+            "Please try the same steps and tell us if the issue is fixed.",
+        )
+
+
 def summary(conn, t):
     who = db.row(conn, db.customers, t.customer)
     latest = (
@@ -293,6 +311,33 @@ def mount(app, read, engine, user):
         with db.write(engine()) as conn:
             t = find(conn, key, customer(conn, request).id)
             return reply(conn, t, "customer", body.body, "reply")
+
+    @routes.post("/threads/{key}/confirmation", status_code=201)
+    def confirm(key: str, body: Confirmation, request: Request):
+        with db.write(engine()) as conn:
+            thread = find(conn, key, customer(conn, request).id)
+            current = db.row(conn, db.live, "mercury")
+            run = db.row(conn, db.runs, current.run) if current and current.run else None
+            latest = summary(conn, thread)
+            if (
+                not run
+                or run.ticket != key
+                or run.state != "verified"
+                or latest["sequence"] != body.sequence
+                or latest["progress"] != "Fix available"
+                or db.row(conn, db.messages, body.sequence).type != "verified"
+            ):
+                raise HTTPException(409, "verification_changed")
+            state = "resolved" if body.fixed else "accepted" if thread.kind == "feature" else "open"
+            action, text = (
+                ("confirmed", "Fixed for me")
+                if body.fixed
+                else ("reopened", "Still happening. Please reopen this request.")
+            )
+            conn.execute(db.threads.update().where(db.threads.c.id == key).values(status=state))
+            message(conn, key, "customer", action, text)
+            db.log(conn, "customer", action, key)
+            return {"id": key}
 
     app.include_router(routes)
 

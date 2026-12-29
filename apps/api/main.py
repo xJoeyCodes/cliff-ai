@@ -330,7 +330,13 @@ def ticket(key: str, actor: User) -> Detail:
         items = conn.execute(
             sa.select(db.runs).where(db.runs.c.ticket == key).order_by(db.runs.c.created)
         ).mappings()
-        return Detail(**get(conn, db.tickets, key), investigations=[status(item) for item in items])
+        ticket = get(conn, db.tickets, key)
+        thread = db.row(conn, db.threads, key)
+        return Detail(
+            **ticket,
+            conversation=desk.summary(conn, thread) if thread else None,
+            investigations=[status(item) for item in items],
+        )
 
 
 @app.post("/tickets/{key}/investigations", status_code=202)

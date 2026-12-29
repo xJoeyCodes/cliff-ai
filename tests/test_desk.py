@@ -23,6 +23,8 @@ def test_exchange(client, monkeypatch):  # noqa: F811
         key = shopper.post(ROOT + "/threads", headers=HEAD, json=draft).json()["id"]
         url = ROOT + "/threads/" + key
         path = "/desk/" + key
+        detail = client.get("/tickets/" + key, headers=ENGINEER).json()
+        assert detail["conversation"]["kind"] == "feature"
         assert shopper.get("/tickets").status_code == 401
         assert shopper.post(path, json={"body": "impersonate"}).status_code == 401
         assert (

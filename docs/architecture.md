@@ -60,3 +60,11 @@ Run CLIFF_DOCKER_TEST=1 python -m pytest tests/test_docker_mercury.py from a Lin
 ## Operator investigation graph
 
 The [investigator](investigations.md) accepts a provider and a checkpoint sink. Use the [operator workflow](backend.md) to attach it to persisted tickets. The earlier one-node triage example remains available for independent tests.
+
+## Mercury conversations
+
+The storefront help panel and customer portal share one origin and a cookie session. A customer's account owns threads within the single Mercury demo. Each thread uses the engineering ticket ID. Creation writes the ticket, thread and initial message together. Returning customers read a server-filtered history and a public progress label. Internal notes and investigation details stay in the team view. The customer session grants no operator privileges.
+
+The team inbox polls for changed tickets every three seconds. An open conversation polls every two seconds. SQLite retains replies while either participant is away. The investigation snapshot captures public customer context at launch. A later message requires another investigation to affect that input. Feature planning precedes investigation and has no release authority.
+
+The local preview desk is an explicit development capability. Production use would require verified organization membership, a trusted product-to-repository binding, managed identity, abuse controls and retention rules. This prototype connects only Mercury. Browser tests in apps/web/live/desk.spec.ts use separate sessions and create synthetic data, so run them against a disposable database.

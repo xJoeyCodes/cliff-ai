@@ -11,6 +11,7 @@ export default defineConfig({
     actionTimeout: 28000,
   },
   webServer: {
+    reuseExistingServer: process.env.CLIFF_USE_RUNNING_DEMO === "1",
     command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1",
     url: "http://127.0.0.1:3000",
     timeout: 180000,

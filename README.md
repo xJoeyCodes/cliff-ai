@@ -88,7 +88,15 @@ npm ci
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Open [Cliff](http://127.0.0.1:3000), [Mercury](http://127.0.0.1:8100) and the [OpenAPI explorer](http://127.0.0.1:8000/docs). Sign-in accepts the corresponding bearer value in the trusted local browser. The public form works before sign-in. The [demo guide](docs/demo.md) shows how to transfer a temporary token locally and how to reset the cart.
+Open [Cliff](http://127.0.0.1:3000) to choose a workspace. The [Mercury storefront with support](http://127.0.0.1:3000/shop) embeds the local shop on port 8100. The [API explorer](http://127.0.0.1:8000/docs) describes both interfaces. See the [demo guide](docs/demo.md) for engineer credentials and cart reset instructions.
+
+### Try both sides of a request
+
+1. Open [Mercury support](http://127.0.0.1:3000/mercury) on a phone-sized window. Create a fictional account with a unique demo password. Choose **New request**, describe a problem or suggest a feature, and send it.
+2. Open the [engineering inbox](http://127.0.0.1:3000/inbox) in a second window. Sign in with the engineer token and open the subject. Send an internal note, then a public question. Reply from the customer window. Open conversations refresh every two seconds. Either person can leave and return later.
+3. Decide whether to pursue a feature from the message menu. Acceptance lets an engineer investigate. Each code change still requires sandbox validation, engineer review and a separate release action. Use [direct intake](http://127.0.0.1:3000/new) for standalone reports.
+
+For a **loopback-only conversation demo**, set CLIFF_LOCAL_PREVIEW=1 and CLIFF_DEMO_CHAT=1 before starting the API and NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW=1 before starting Next in development. Anyone with local preview access can then read team notes, reply and record product decisions. Use fictional content. Investigation launch, approval and release require a separate authorized session. Restart without those flags for the authenticated workflow.
 
 **Live investigations** require a trusted Linux-container Docker daemon, a reviewed sandbox image and a valid function-calling Gemini model. Run the image build from the repository root. Supply `GEMINI_MODEL` and `GEMINI_API_KEY` to the API shell before launch. The provider receives synthetic ticket text and selected observations. A run may incur provider charges.
 

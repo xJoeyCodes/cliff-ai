@@ -18,7 +18,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from packages.contracts.models import Investigation, Ticket
 from apps.api.investigator.graph import Case
@@ -26,7 +26,9 @@ from apps.api.investigator.provider import clean
 from apps.api import store as db
 from apps.api.execution import Jobs
 from sandbox.manager import Invocation
-from sandbox.policy import Scope, digest
+from sandbox.policy import Scope, digest, apply, delta
+from sandbox.manager import REV, PROFILES
+from apps.api.execution import proof
 
 engine = sa.create_engine(
     os.getenv("CLIFF_DATABASE_URL", "sqlite:///./cliff.db"),
@@ -707,6 +709,95 @@ def decide(key: str, body: review.Decision, actor: Engineer) -> Record:
         conn.execute(db.candidates.update().where(db.candidates.c.id == key).values(status=outcome))
         db.transition(conn, key, outcome, actor, terminal=True)
         return record
+
+
+class Revision(review.Binding):
+    line: str = Field(min_length=1, max_length=240, pattern=r"^[^\r\n\x00]+$")
+
+
+class Workspace(BaseModel):
+    source: str
+    position: int
+
+
+def candidate_source(conn, key):
+    run = get(conn, db.runs, key)
+    item = get(conn, db.candidates, key)
+    require(item.baseline == REV and digest(item.diff.encode()) == item.digest)
+    original = review.fixture()["shop.py"]
+    try:
+        source = apply(original, item.diff, run.scope)
+    except (ValueError, IndexError) as error:
+        raise HTTPException(409, "invalid_candidate") from error
+    require(digest(source) == item.revision)
+    return run, item, original, source
+
+
+@app.get("/investigations/{key}/workspace")
+def workspace(key: str, actor: Engineer) -> Workspace:
+    with read() as conn:
+        _, _, original, source = candidate_source(conn, key)
+        position = next(
+            i for i, (a, b) in enumerate(zip(original.splitlines(), source.splitlines())) if a != b
+        )
+        return Workspace(source=source.decode(), position=position)
+
+
+@app.post("/investigations/{key}/revisions", status_code=202)
+def revise(key: str, body: Revision, actor: Engineer) -> Receipt:
+    with db.write(engine) as conn:
+        run, item, original, source = candidate_source(conn, key)
+        require(
+            run.state in ("awaiting_engineer_review", "repair_validation_failed")
+            and item.status == "pending"
+            and not db.row(conn, db.decisions, key)
+            and body.model_dump(exclude={"line"}) == review.binding(item).model_dump()
+        )
+        case = snapshot(conn, key)
+        require(
+            not case.simulated
+            and case.frozen == PROFILES[run.scope][0]
+            and case.stage == run.state
+            and case.diff == item.diff
+            and case.candidate == item.revision
+            and proof(case) == item.proof
+        )
+        if run.state == "awaiting_engineer_review":
+            review.verified(conn, key, review.binding(item))
+        active = db.row(conn, db.live, "mercury")
+        require(not active or active.revision == digest(original))
+        lines = source.decode().splitlines(True)
+        for index, old in enumerate(original.decode().splitlines(True)):
+            if old != lines[index]:
+                lines[index] = body.line + "\n"
+                break
+        updated = "".join(lines).encode()
+        patch = delta(original, updated)
+        try:
+            require(apply(original, patch, run.scope) == updated)
+        except (IndexError, ValueError) as error:
+            raise HTTPException(422, "outside_scope") from error
+
+        # Retire the old binding atomically. Preserve its evidence and diff.
+        child = db.uid()
+        conn.execute(
+            db.candidates.update().where(db.candidates.c.id == key).values(status="superseded")
+        )
+        db.transition(conn, key, "invalidated", actor, terminal=True)
+        conn.execute(
+            db.runs.insert().values(
+                id=child,
+                ticket=run.ticket,
+                state="triaging",
+                scope=run.scope,
+                snapshot="{}",
+                created=db.now(),
+            )
+        )
+        db.transition(conn, child, "queued", actor)
+        db.emit(conn, child, "revision_requested", "queued", key)
+    app.state.jobs.schedule(child, patch)
+    return Receipt(id=child, state="queued")
 
 
 class ReleaseInfo(BaseModel):

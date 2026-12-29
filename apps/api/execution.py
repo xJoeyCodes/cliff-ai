@@ -90,13 +90,13 @@ class Jobs:
                 flag.set()
         self.pool.shutdown(wait=True, cancel_futures=True)
 
-    def schedule(self, key):
+    def schedule(self, key, patch=None):
         flag = Event()
         with db.mutex:
             self.running[key] = flag
-            self.pool.submit(self.worker, key, flag)
+            self.pool.submit(self.worker, key, flag, patch)
 
-    def worker(self, key, stop):
+    def worker(self, key, stop, patch=None):
         try:
             with db.write(self.engine) as conn:
                 run = db.row(conn, db.runs, key)
@@ -107,6 +107,10 @@ class Jobs:
             sink = Recorder(self.engine, key, stop)
 
             async def execute():
+                if patch is not None:
+                    from apps.api.revisions import replay
+
+                    return await replay(ticket, run.scope, patch, sink, stop)
                 agent = factory(run.scope, sink)
                 task = asyncio.create_task(agent.run(ticket))
                 while not task.done():

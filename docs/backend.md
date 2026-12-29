@@ -144,3 +144,14 @@ This script uses a disposable SQLite database and temporary demo tokens. It remo
 ## Temporary local preview
 
 Start the loopback demo with CLIFF_LOCAL_PREVIEW=1 and Next dev with NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW=1. Use synthetic records only. Anyone on this machine can browse ticket descriptions, investigation status, review queues and release history in this mode. The public preview marker grants no engineer commands, private evidence or audit trail. Settings retains optional engineer sign-in. Remove both flags and restart for standard authentication.
+
+## Mercury checkout readiness
+
+From the repo root with the development Python environment activated, run:
+
+    python -m scripts.checkout --baseline-only
+    python -m scripts.checkout --build
+
+The first command uses a temporary copy of the trusted pin. Studio must return 422 with zero orders and Depot must return 200 with one order after a reset. The second requires a local Linux Docker engine, builds the reviewed runner, requires browser evidence and checks that the frozen regression fails on the pinned source with the expected observations. Omit --build to use an existing image. Neither command approves or deploys a candidate.
+
+Optional --provider checks Gemini model metadata over TLS. It reads only GEMINI_API_KEY and GEMINI_MODEL from the ignored .env, with process variables taking precedence. This check sends no source or ticket. Full investigations may send code observations to the provider. Obtain authorization before enabling those runs. The API reads credentials separately from its process environment.

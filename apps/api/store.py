@@ -66,6 +66,23 @@ sa.Index("activity_topic", feed.c.topic, feed.c.id)
 audit = table("audit", "actor", "action", "subject", "created")
 
 
+# Conversation data stays separate from agent snapshots and activity streams.
+customers = table("mercury_customers", "name", "salt", "password_hash", unique=[("name",)])
+sessions = table("mercury_sessions", "customer", "expires")
+threads = table("mercury_threads", "customer", "kind", "subject", "status", "updated")
+messages = sa.Table(
+    "mercury_messages",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    *(
+        sa.Column(name, sa.String, nullable=False)
+        for name in ("ticket", "sender", "body", "created", "type")
+    ),
+    sqlite_autoincrement=True,
+)
+sa.Index("messages_ticket", messages.c.ticket, messages.c.id)
+
+
 def now():
     return datetime.now(UTC).isoformat()
 
@@ -126,7 +143,7 @@ def migrate(db):
         raise RuntimeError("SQLite required")
     with write(db) as conn:
         version = conn.exec_driver_sql("PRAGMA user_version").scalar()
-        if version > 1:
+        if version > 2:
             raise RuntimeError("newer database")
         if version == 0:
             metadata.create_all(conn)
@@ -139,6 +156,9 @@ def migrate(db):
                     case = Investigation.model_validate_json(payload)
                     create(conn, clean(case.ticket.description), "support", case.id, case.state)
             conn.exec_driver_sql("PRAGMA user_version=1")
+        if version < 2:
+            metadata.create_all(conn)
+            conn.exec_driver_sql("PRAGMA user_version=2")
         for item in (
             conn.execute(
                 sa.select(runs).where(runs.c.state.in_(["queued", "running", "cancelling"]))

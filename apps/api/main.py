@@ -1,6 +1,6 @@
 from typing import Literal
 from fastapi import Query, Request
-from apps.api import review, mercury
+from apps.api import review, mercury, desk
 from apps.api.execution import canonical
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
@@ -101,18 +101,26 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def identity(
-    request: Request, auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+    auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)], request: Request = None
 ):
     if (
         auth
         and auth.credentials == "local-preview"
+        and request is not None
         and getattr(request.app.state, "preview", False)
-        and request.method == "GET"
+        and (
+            request.method == "GET"
+            or (
+                getattr(request.app.state, "demo_chat", False)
+                and request.method == "POST"
+                and request.scope["route"].path == "/desk/{key}"
+            )
+        )
         and request.client
         and request.client.host == "127.0.0.1"
         and request.url.hostname in {"localhost", "127.0.0.1"}
     ):
-        return "preview"
+        return "demo" if getattr(request.app.state, "demo_chat", False) else "preview"
     if auth:
         with read() as conn:
             users = conn.execute(sa.select(db.identities)).all()
@@ -131,7 +139,7 @@ def engineer(request: Request, actor: Annotated[str, Depends(identity)]):
     # The demo reader gets the same queue metadata as support and two
     # additional read endpoints. Evidence, audit and mutations remain private.
     if (
-        actor == "preview"
+        actor in ("preview", "demo")
         and request.method == "GET"
         and request.scope["route"].path
         in {"/mercury", "/releases", "/releases/{key}", "/releases/{key}/events"}
@@ -175,6 +183,7 @@ class Detail(BaseModel):
     description: str
     created: str
     author: str
+    conversation: dict | None = None
     investigations: list[Status] = []
 
 
@@ -307,7 +316,12 @@ def tickets(
                 .order_by(db.runs.c.created.desc())
             ).mappings():
                 page[run.ticket].investigations.append(status(run))
-        return list(page.values())
+        if page and queue == "all":
+            for thread in conn.execute(
+                sa.select(db.threads).where(db.threads.c.id.in_(list(page)))
+            ).mappings():
+                page[thread.id].conversation = desk.summary(conn, thread)
+    return list(page.values())
 
 
 @app.get("/tickets/{key}")
@@ -323,6 +337,26 @@ def ticket(key: str, actor: User) -> Detail:
 def start(key: str, body: Start, actor: Engineer) -> Receipt:
     with db.write(engine) as conn:
         get(conn, db.tickets, key)
+        thread = db.row(conn, db.threads, key)
+        if thread:
+            require(
+                thread.status not in ("resolved", "declined", "proposed", "deferred", "waiting")
+            )
+            # Preserve historical proofs. Take a single bounded customer-only
+            # snapshot when launching the first investigation.
+            if db.row(conn, db.runs, key).state == "triaging":
+                context = conn.execute(
+                    sa.select(db.messages.c.body)
+                    .where(db.messages.c.ticket == key, db.messages.c.sender == "customer")
+                    .order_by(db.messages.c.id)
+                ).scalars()
+                description = "\n\nCustomer update: ".join(context)
+                require(len(description) <= 8000)
+                conn.execute(
+                    db.tickets.update()
+                    .where(db.tickets.c.id == key)
+                    .values(description=description)
+                )
         states = (
             conn.execute(sa.select(db.runs.c.state).where(db.runs.c.ticket == key)).scalars().all()
         )
@@ -718,3 +752,6 @@ def release_events(
     key: str, actor: Engineer, last_event_id: Annotated[str | None, Header()] = None
 ):
     return subscribe(db.releases, key, last_event_id)
+
+
+desk.mount(app, read, lambda: engine, User)

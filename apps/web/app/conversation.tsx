@@ -286,6 +286,77 @@ function Composer({
     </form>
   );
 }
+const guidance: Record<string, string> = {
+  proposed: "Engineering will decide whether to plan this request.",
+  deferred: "The team has deferred this request. You can still add context.",
+  declined: "The team declined this request. See their decision below.",
+  waiting: "Your turn. Reply with the details the team requested.",
+  resolved: "Closed. Reply here if you need more help.",
+};
+function CustomerUpdate({ item }: { item: z.infer<typeof history> }) {
+  const query = useQueryClient();
+  const confirm = useMutation({
+    mutationFn: (fixed: boolean) =>
+      call(
+        portal + "/threads/" + item.id + "/confirmation",
+        z.object({ id: z.string() }),
+        "",
+        { fixed, sequence: item.sequence },
+      ),
+    onSettled: () =>
+      query.invalidateQueries({
+        predicate: (q) => String(q.queryKey[0]).startsWith(portal + "/threads"),
+      }),
+  });
+  const released = item.progress === "Fix available";
+  const verify = item.can_confirm;
+  const instruction =
+    guidance[item.status] ??
+    (item.progress === "Reopened for engineering"
+      ? "Mercury engineering will review your reply. Add any steps that still fail."
+      : undefined) ??
+    (released
+      ? "The update is ready. Reply if you need help."
+      : item.progress
+        ? "Engineering will post the next update here."
+        : "Your message is with Mercury engineering.");
+  return (
+    <div className="customerNext" role="status">
+      {verify ? (
+        <>
+          <a
+            href="/shop"
+            target="_blank"
+            rel="noopener"
+            className="text-accent"
+          >
+            Try it in Mercury
+          </a>
+          <button
+            disabled={confirm.isPending}
+            onClick={() => confirm.mutate(true)}
+          >
+            Fixed for me
+          </button>
+          <button
+            disabled={confirm.isPending}
+            onClick={() => confirm.mutate(false)}
+          >
+            Still happening
+          </button>
+          {confirm.isError && (
+            <span role="alert">
+              Could not save. Refresh to see the latest update.
+            </span>
+          )}
+        </>
+      ) : (
+        instruction
+      )}
+    </div>
+  );
+}
+
 export function Conversation({
   id,
   team = false,
@@ -308,6 +379,7 @@ export function Conversation({
   const item = log.data;
   const actor = useActor();
   const [mode, select] = useState("reply");
+  const header = useRef<HTMLElement>(null);
   const wrap = useRef<HTMLDivElement>(null),
     follow = useRef(true);
   const [missed, setMissed] = useState(false);
@@ -318,7 +390,12 @@ export function Conversation({
     else if (el) setMissed(true);
   }, [last]);
   useEffect(() => {
-    if (item) onChange?.(item);
+    function visible() {
+      if (item && !document.hidden) onChange?.(item);
+    }
+    visible();
+    document.addEventListener("visibilitychange", visible);
+    return () => document.removeEventListener("visibilitychange", visible);
   }, [item, onChange]);
   if (!item)
     return (
@@ -344,6 +421,9 @@ export function Conversation({
     commands.push("note");
   }
   const groups: Record<string, string> = {
+    verified: "Release verified",
+    confirmed: "Customer confirmed",
+    reopened: "Reopened by customer",
     accept: "Accepted for planning",
     defer: "Deferred",
     decline: "Declined",
@@ -353,14 +433,34 @@ export function Conversation({
   };
   return (
     <section className="discussion" aria-label="Conversation">
-      <header>
+      <header ref={header}>
         {team && actor.data && actor.data.capability !== "preview" && (
           <Actions commands={commands} change={select} />
         )}
-        <div className="caseLabel">
-          {labels[item.kind]} <span> · #{id.slice(0, 8)}</span>
-        </div>
+        <div className="caseLabel">{labels[item.kind]}</div>
         <h2>{item.subject}</h2>
+        {team &&
+          commands.includes("ask") &&
+          item.sender === "customer" &&
+          mode === "reply" && (
+            <button className="quickAsk" onClick={() => select("ask")}>
+              Ask for details
+            </button>
+          )}
+        {team && commands.includes("accept") && (
+          <button
+            className="quickAsk"
+            onClick={() => {
+              const el = header.current?.querySelector("details");
+              if (el) {
+                el.open = true;
+                el.querySelector("button")?.focus();
+              }
+            }}
+          >
+            Decide on request
+          </button>
+        )}
         <div className="switchline">
           <StatusLine item={item} />
           {log.isError ? (
@@ -441,6 +541,7 @@ export function Conversation({
         </button>
       )}
       {log.isError && <p role="alert">Updates paused. {log.error.message}</p>}
+      {!team && <CustomerUpdate item={item} />}
       <Composer
         mode={mode}
         select={select}

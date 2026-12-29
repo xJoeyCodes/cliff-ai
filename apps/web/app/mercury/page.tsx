@@ -225,8 +225,13 @@ function Draft({
               value={subject}
               onChange={(e) => name(e.target.value)}
               placeholder={choice.example}
+              aria-describedby="subject-help"
             />
           </label>
+          <small id="subject-help" className="text-muted">
+            Name the action and outcome, e.g. &ldquo;Saved address fails at
+            checkout&rdquo;. Your username appears automatically.
+          </small>
           <label>
             {choice.label}
             <textarea

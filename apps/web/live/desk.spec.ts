@@ -45,11 +45,33 @@ test("Mercury customer and team share a feature discussion", async ({
         .fill(process.env.CLIFF_ENGINEER_TOKEN);
       await page.locator("[role=dialog] form button").click();
     }
-    await page
+    const search = page.getByRole("searchbox", { name: "Search inbox" });
+    await search.fill(subject);
+    await page.getByLabel("Inbox filter").selectOption("feature");
+    const match = page
       .locator('a[href^="/inbox/"]')
       .filter({ hasText: subject })
-      .first()
-      .click();
+      .first();
+    await expect(match).toHaveAttribute("data-unread", "true", {
+      timeout: 25000,
+    });
+    await match.click();
+    await expect(page.locator(".teamMail textarea")).toBeVisible({
+      timeout: 25000,
+    });
+    await expect(match).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".inboxScroll")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 840 });
+    await expect(page.locator(".inboxScroll")).toBeHidden();
+    await page.locator(".backInbox").click();
+    await expect(search).toHaveValue(subject);
+    await expect(page.getByLabel("Inbox filter")).toHaveValue("feature");
+    await expect(match).not.toHaveAttribute("data-unread", "true");
+    await match.click();
+    await page.setViewportSize({ width: 1360, height: 850 });
+    await expect(page.locator(".teamMail textarea")).toBeVisible({
+      timeout: 25000,
+    });
     async function send(mode: string, body: string) {
       if (mode !== "reply") {
         await page.getByLabel("Conversation actions").click();
@@ -113,4 +135,88 @@ test("Mercury customer and team share a feature discussion", async ({
   } finally {
     await customer.close();
   }
+});
+
+test("verified update uses the same request when a customer reopens it", async ({
+  page,
+}) => {
+  const id = "a".repeat(32);
+  const stamp = new Date().toISOString();
+  const entry = {
+    id,
+    kind: "problem",
+    subject: "Checkout rejects the address",
+    status: "open",
+    updated: stamp,
+    author: "river",
+    sender: "engineer",
+    last: "Please retest your saved address",
+    sequence: 2,
+    progress: "Fix available",
+    can_confirm: true,
+  };
+  const messages = [
+    {
+      id: 1,
+      body: "The address is valid.",
+      sender: "customer",
+      created: stamp,
+      type: "report",
+    },
+    {
+      id: 2,
+      body: entry.last,
+      sender: "engineer",
+      created: stamp,
+      type: "verified",
+    },
+  ];
+  let confirmed = false;
+  await page.route("**/api/portal/mercury/threads**", (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (req.method() === "POST") {
+      expect(url.pathname).toBe(
+        "/api/portal/mercury/threads/" + id + "/confirmation",
+      );
+      expect(req.postDataJSON()).toEqual({ fixed: false, sequence: 2 });
+      confirmed = true;
+      Object.assign(entry, {
+        can_confirm: false,
+        sequence: 3,
+        progress: "Reopened for engineering",
+        sender: "customer",
+        last: "Still happening.",
+      });
+      messages.push({
+        id: 3,
+        body: entry.last,
+        sender: "customer",
+        type: "reopened",
+        created: stamp,
+      });
+      return route.fulfill({ status: 201, json: { id } });
+    }
+    return route.fulfill({
+      json: url.pathname.endsWith(id)
+        ? { ...entry, messages }
+        : { name: "river", items: [entry] },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/mercury");
+  await page
+    .locator("aside button")
+    .filter({ hasText: entry.subject })
+    .first()
+    .click();
+  await expect(page.locator('a[href="/shop"]')).toBeVisible();
+  await expect(page.locator(".customerNext button")).toHaveCount(2);
+  await page.locator(".customerNext button").last().click();
+  await expect(page.locator(".discussion")).toContainText("Still happening.");
+  await expect(page.locator(".discussion")).toContainText(
+    "The address is valid.",
+  );
+  await expect(page.locator(".customerNext button")).toHaveCount(0);
+  expect(confirmed).toEqual(true);
 });

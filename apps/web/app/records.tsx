@@ -2,6 +2,8 @@
 import { CliffCore } from "./core";
 import Link from "next/link";
 import {
+  useCallback,
+  useRef,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -26,7 +28,7 @@ import { History } from "./releases";
 import { Observations, Checks, Findings } from "./observations";
 import { RevisionEditor } from "./revision-editor";
 import { Patch } from "./patch";
-import { useActor } from "./client";
+import { useActor, tests, release } from "./client";
 
 import {
   useData as useRecord,
@@ -128,10 +130,63 @@ function CorePreference() {
     </label>
   );
 }
-function Mailbox() {
-  const [search, find] = useState("");
-  const [category, pick] = useState("");
-  const [offset, move] = useState(0);
+type InboxPosition = {
+  search: string;
+  filter: string;
+  offset: number;
+  top: number;
+};
+const emptyInbox: InboxPosition = { search: "", filter: "", offset: 0, top: 0 };
+function savedInbox(): InboxPosition {
+  if (typeof window === "undefined") return emptyInbox;
+  try {
+    return (
+      JSON.parse(sessionStorage.getItem("mercury.inbox") || "null") ??
+      emptyInbox
+    );
+  } catch {
+    return emptyInbox;
+  }
+}
+function relativeDate(value: string) {
+  const ago = Math.max(0, Date.now() - Date.parse(value));
+  if (ago < 60000) return "Now";
+  if (ago < 3600000) return Math.floor(ago / 60000) + "m ago";
+  if (ago < 86400000) return Math.floor(ago / 3600000) + "h ago";
+  if (ago < 604800000) return Math.floor(ago / 86400000) + "d ago";
+  return new Date(value).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+  });
+}
+function Mailbox({ selected }: { selected?: string }) {
+  const [initial] = useState(savedInbox);
+  const [search, find] = useState(initial.search);
+  const [category, pick] = useState(initial.filter);
+  const [offset, move] = useState(initial.offset);
+  const [seen, remember] = useState<Record<string, number>>(() => {
+    if (typeof window === "undefined") return {};
+    return JSON.parse(localStorage.getItem("mercury.seen") || "{}");
+  });
+  const listRef = useRef<HTMLDivElement>(null);
+  const restored = useRef(false);
+  function savePosition() {
+    sessionStorage.setItem(
+      "mercury.inbox",
+      JSON.stringify({
+        search,
+        filter: category,
+        offset,
+        top: listRef.current?.scrollTop ?? 0,
+      }),
+    );
+  }
+  useEffect(() => {
+    sessionStorage.setItem(
+      "mercury.inbox",
+      JSON.stringify({ search, filter: category, offset, top: initial.top }),
+    );
+  }, [search, category, offset, initial]);
   const feed = useRecord(
     "tickets?offset=" +
       offset +
@@ -140,6 +195,17 @@ function Mailbox() {
     true,
   );
   const cache = useQueryClient();
+  useEffect(() => {
+    function sync() {
+      remember(JSON.parse(localStorage.getItem("mercury.seen") || "{}"));
+    }
+    window.addEventListener("mercury-read", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("mercury-read", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [selected]);
   useEffect(() => {
     const id = setInterval(() => {
       if (!document.hidden)
@@ -150,7 +216,7 @@ function Mailbox() {
     return () => clearInterval(id);
   }, [cache]);
   return (
-    <>
+    <div className="inboxScroll" ref={listRef} onScroll={savePosition}>
       <div className="inboxFilters">
         <label>
           <Search size={16} />
@@ -175,6 +241,7 @@ function Mailbox() {
           }}
         >
           <option value="">All tickets</option>
+          <option value="unread">Unread</option>
           <option value="customer">Needs a reply</option>
           <option value="feature">Feature requests</option>
           <option value="problem">Problems</option>
@@ -189,6 +256,11 @@ function Mailbox() {
             .filter((t) => {
               const m = t.conversation;
               if (!category) return true;
+              if (category === "unread")
+                return (
+                  m?.sender === "customer" &&
+                  (seen[t.id] !== m.sequence || selected === t.id)
+                );
               if (category === "customer")
                 return (
                   m?.sender === "customer" &&
@@ -203,13 +275,31 @@ function Mailbox() {
             );
           return (
             <>
-              <div className="divide-y border-y">
+              <div
+                className="divide-y border-y"
+                ref={(el) => {
+                  if (el && !restored.current) {
+                    restored.current = true;
+                    const parent = el.closest<HTMLDivElement>(".inboxScroll");
+                    if (parent) parent.scrollTop = initial.top;
+                  }
+                }}
+              >
                 {filtered.map((t) => {
                   const m = t.conversation;
                   return m ? (
                     <Link
                       key={t.id}
                       className="record envelope"
+                      aria-current={selected === t.id ? "page" : undefined}
+                      scroll={false}
+                      onClick={savePosition}
+                      data-unread={
+                        (m.sender === "customer" &&
+                          selected !== t.id &&
+                          seen[t.id] !== m.sequence) ||
+                        undefined
+                      }
                       href={"/inbox/" + t.id}
                     >
                       <span className="initialChip" aria-hidden>
@@ -228,7 +318,14 @@ function Mailbox() {
                         </p>
                       </div>
                       <div className="mailTag">
-                        <time>{time(m.updated)}</time>
+                        {m.sender === "customer" &&
+                          selected !== t.id &&
+                          seen[t.id] !== m.sequence && (
+                            <span className="sr-only">Unread</span>
+                          )}
+                        <time title={time(m.updated)} dateTime={m.updated}>
+                          {relativeDate(m.updated)}
+                        </time>
                       </div>
                     </Link>
                   ) : (
@@ -262,7 +359,7 @@ function Mailbox() {
           );
         }}
       </Result>
-    </>
+    </div>
   );
 }
 function List({ area }: { area: string }) {
@@ -407,7 +504,181 @@ function List({ area }: { area: string }) {
     </>
   );
 }
+function Work({ item }: { item: import("./client").Ticket }) {
+  const thread = item.conversation!;
+  const latest = item.investigations.at(-1);
+  const run = latest?.scope ? latest : undefined;
+  const actor = useActor();
+  const checks = useRecord(
+    "investigations/" + run?.id + "/tests",
+    tests,
+    !!run && actor.data?.capability === "engineer",
+    run?.state === "running",
+  );
+  const [show, expand] = useState(false);
+  const state = run?.state ?? "";
+  const decision = ["proposed", "deferred"].includes(thread.status);
+  const closed = ["resolved", "declined"].includes(thread.status);
+  const waiting = thread.status === "waiting";
+  const review = state === pending || state === "approved";
+  const done = state === "verified";
+  const engineer = actor.data?.capability === "engineer";
+  const versions = useRecord(
+    "releases",
+    z.array(release),
+    !!run &&
+      engineer &&
+      (done || ["rolled_back", "release_failed", "releasing"].includes(state)),
+    state === "releasing",
+  );
+  const releaseFor = (key: string) => versions.data?.find((v) => v.run === key);
+  const releasePath = (key: string) =>
+    releaseFor(key) ? "/releases/" + releaseFor(key)?.id : "/releases";
+  const revisable = state === "repair_validation_failed";
+  const returned = done && thread.sender === "customer" && !closed;
+  const actionLabel = engineer ? "Start investigation" : "Engineer sign-in";
+
+  const working = ["running", "queued", "cancelling", "releasing"].includes(
+    state,
+  );
+  const destination = review || revisable ? "/reviews/" : "/investigations/";
+  const steps = checks.data?.map((r) => r.observation);
+  const regression = steps?.findLast(
+    (r) => r.operation === "run_regression_test",
+  );
+  const suite = steps?.findLast((r) => r.operation === "run_existing_tests");
+  const next = decision
+    ? "Decide on this request"
+    : closed
+      ? "Closed"
+      : waiting
+        ? "Waiting for customer"
+        : returned
+          ? "Investigate again"
+          : working
+            ? "Follow progress"
+            : done
+              ? "Check customer response"
+              : state === pending
+                ? "Review change"
+                : state === "approved"
+                  ? "Review release"
+                  : state === "repair_validation_failed"
+                    ? "Inspect failed checks"
+                    : actionLabel;
+  const launch =
+    !decision &&
+    !closed &&
+    !waiting &&
+    !working &&
+    !review &&
+    (!done || returned) &&
+    !revisable;
+  return (
+    <div className="runStrip">
+      <div className="runAction">
+        <span>
+          {decision || working || launch || review || revisable
+            ? "Engineering"
+            : waiting || (done && thread.can_confirm)
+              ? "Customer"
+              : "Next"}
+        </span>
+        {!decision && !closed && !waiting && run && !launch ? (
+          done ? (
+            <strong>{next}</strong>
+          ) : (
+            <Link href={destination + run.id}>{next}</Link>
+          )
+        ) : launch ? (
+          <button aria-expanded={show} onClick={() => expand(!show)}>
+            {next}
+          </button>
+        ) : (
+          <strong>{next}</strong>
+        )}
+        <button
+          className="workToggle"
+          aria-expanded={show}
+          onClick={() => expand(!show)}
+        >
+          {show ? "Hide details" : "Engineering details"}
+        </button>
+      </div>
+      {run && (
+        <div className="latestRun">
+          <Link href={"/investigations/" + run.id}>
+            {run.scope} / {pretty(run.state)}
+          </Link>
+          {checks.isError && <span>Check results unavailable</span>}
+          {regression && (
+            <span>
+              Regression {regression.exit_code === 0 ? "passed" : "failed"}
+            </span>
+          )}
+          {suite && (
+            <span>Suite {suite.exit_code === 0 ? "passed" : "failed"}</span>
+          )}
+          {state === "approved" && <span>Release requires an engineer</span>}
+          {done && <Link href={releasePath(run.id)}>Verified release</Link>}
+        </div>
+      )}
+      {show && (
+        <aside className="workbench">
+          <strong>Mercury / @{thread.author}</strong>
+          {decision ? (
+            <p>
+              Use the conversation menu to accept, defer or decline. Planning
+              does not authorize release.
+            </p>
+          ) : launch ? (
+            <Begin ticket={item} />
+          ) : (
+            <p>{explain(state)}</p>
+          )}
+          {item.investigations
+            .filter((r) => r.scope)
+            .map((r) => (
+              <div className="runLinks" key={r.id}>
+                <Link href={"/investigations/" + r.id}>
+                  {r.scope} / {pretty(r.state)}
+                </Link>
+                {[
+                  pending,
+                  "approved",
+                  "verified",
+                  "repair_validation_failed",
+                  "rejected",
+                  "invalidated",
+                ].includes(r.state) && (
+                  <Link href={"/reviews/" + r.id}>Review</Link>
+                )}
+                {[
+                  "verified",
+                  "releasing",
+                  "rolled_back",
+                  "release_failed",
+                ].includes(r.state) && (
+                  <Link href={releasePath(r.id)}>Releases</Link>
+                )}
+              </div>
+            ))}
+        </aside>
+      )}
+    </div>
+  );
+}
 function TicketView({ id }: { id: string }) {
+  const markSeen = useCallback((thread: import("./conversation").Summary) => {
+    if (document.hidden) return;
+    const read = JSON.parse(localStorage.getItem("mercury.seen") || "{}");
+    if (read[thread.id] === thread.sequence) return;
+    localStorage.setItem(
+      "mercury.seen",
+      JSON.stringify({ ...read, [thread.id]: thread.sequence }),
+    );
+    window.dispatchEvent(new Event("mercury-read"));
+  }, []);
   const ticket = useRecord("tickets/" + id, ticketSchema, true, true);
   return (
     <Result query={ticket}>
@@ -416,39 +687,10 @@ function TicketView({ id }: { id: string }) {
           {item.conversation ? (
             <>
               <div className="teamCase">
+                <Work key={id} item={item} />
                 <div className="teamMail">
-                  <Conversation team key={id} id={id} />
+                  <Conversation team key={id} id={id} onChange={markSeen} />
                 </div>
-                <aside className="workbench">
-                  <h2>Engineering work</h2>
-                  <p className="text-muted text-[13px]">
-                    Mercury / @{item.conversation.author}
-                  </p>
-                  {item.conversation.kind === "feature" &&
-                  ["proposed", "deferred"].includes(
-                    item.conversation.status,
-                  ) ? (
-                    <p>
-                      Use the reply menu to decide whether this request belongs
-                      on the roadmap. Accepting it records a planning decision
-                      only.
-                    </p>
-                  ) : ["waiting", "resolved", "declined"].includes(
-                      item.conversation.status,
-                    ) ? (
-                    <p>Waiting for a customer reply or a change of status.</p>
-                  ) : (
-                    <Begin ticket={item} />
-                  )}
-                  {item.investigations.some((run) => run.scope) && (
-                    <Link
-                      className="text-accent"
-                      href={"/investigations/" + item.investigations.at(-1)?.id}
-                    >
-                      Open investigation ?
-                    </Link>
-                  )}
-                </aside>
               </div>
             </>
           ) : (
@@ -461,16 +703,18 @@ function TicketView({ id }: { id: string }) {
               <Begin ticket={item} />
             </>
           )}
-          <Section title="Investigations">
-            {item.investigations.map((run) => (
-              <Row
-                key={run.id}
-                {...run}
-                label={run.scope || "Triage"}
-                path={"/investigations/" + run.id}
-              />
-            ))}
-          </Section>
+          {!item.conversation && (
+            <Section title="Investigations">
+              {item.investigations.map((run) => (
+                <Row
+                  key={run.id}
+                  {...run}
+                  label={run.scope || "Triage"}
+                  path={"/investigations/" + run.id}
+                />
+              ))}
+            </Section>
+          )}
         </>
       )}
     </Result>
@@ -779,14 +1023,22 @@ export function Records({ area, id }: { area: string; id?: string }) {
   const { token } = useSession();
   const cache = useQueryClient();
   return (
-    <div className={area === "inbox" && id ? "records withDesk" : "records"}>
+    <div
+      className={
+        area === "inbox"
+          ? "records withDesk" + (id ? " hasThread" : "")
+          : "records"
+      }
+    >
       <header className="flex items-center justify-between gap-4">
         <h1>
-          {id
-            ? (area === "inbox" ? "Ticket" : area.slice(0, -1)) +
-              " · " +
-              id.slice(0, 8)
-            : area}
+          {area === "inbox"
+            ? "Inbox"
+            : id
+              ? (area === "inbox" ? "Ticket" : area.slice(0, -1)) +
+                " · " +
+                id.slice(0, 8)
+              : area}
         </h1>
         {token && area !== "settings" && (
           <Button
@@ -822,12 +1074,22 @@ export function Records({ area, id }: { area: string; id?: string }) {
         </Notice>
       ) : area === "releases" ? (
         <History id={id} />
-      ) : area === "inbox" && !id ? (
-        <Mailbox />
+      ) : area === "inbox" ? (
+        <div className={"mailSplit" + (id ? " selected" : "")}>
+          <aside aria-label="Ticket list">
+            <Mailbox selected={id} />
+          </aside>
+          {id && (
+            <div className="threadView">
+              <Link className="backInbox" href="/inbox" scroll={false}>
+                Back to inbox
+              </Link>
+              <TicketView key={id} id={id} />
+            </div>
+          )}
+        </div>
       ) : !id ? (
         <List area={area} />
-      ) : area === "inbox" ? (
-        <TicketView id={id} />
       ) : (
         <Investigation id={id} review={area === "reviews"} />
       )}

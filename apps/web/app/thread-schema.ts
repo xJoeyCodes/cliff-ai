@@ -11,4 +11,5 @@ export const info = z.object({
   sender: z.string(),
   sequence: z.number(),
   progress: z.string().nullable(),
+  can_confirm: z.boolean().optional(),
 });

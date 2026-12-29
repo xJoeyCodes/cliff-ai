@@ -822,3 +822,188 @@
     transform: translateY(4px);
   }
 }
+
+.customerNext {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  padding: 5px 0;
+}
+.customerNext :is(button, a) {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--foreground);
+  font-weight: 500;
+}
+.customerNext :is(button, a):hover {
+  background: var(--sidebar);
+}
+
+.records.withDesk {
+  max-width: 1600px;
+  padding: 20px clamp(16px, 2vw, 32px) 12px;
+}
+.mailSplit,
+.threadView,
+.mailSplit > aside {
+  min-width: 0;
+}
+.inboxScroll {
+  overflow: auto;
+  height: calc(100dvh - 175px);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 6px;
+}
+.inboxScroll .inboxFilters {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--background);
+  padding: 5px 0 12px;
+  flex-wrap: wrap;
+}
+.inboxScroll .inboxFilters label {
+  min-width: 0;
+  flex: 1 1 145px;
+}
+.inboxScroll .inboxFilters input {
+  min-width: 0;
+  width: 100%;
+}
+.inboxScroll .record[aria-current="page"] {
+  background: color-mix(in srgb, var(--primary) 10%, var(--background));
+  border-radius: 9px;
+}
+.inboxScroll .record[data-unread] .fromLine span,
+.inboxScroll .record[data-unread] strong {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.inboxScroll .record[data-unread] .mailTag:after {
+  width: 7px;
+  height: 7px;
+  background: var(--primary);
+  border-radius: 50%;
+  content: "";
+}
+.inboxScroll .record:not([data-unread]) strong {
+  font-weight: 500;
+}
+.mailTag time {
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.teamCase {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: stretch;
+  height: calc(100dvh - 183px);
+  min-height: 485px;
+}
+.teamCase .teamMail {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+.runStrip {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.runAction,
+.latestRun,
+.runLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.runAction > span,
+.latestRun {
+  color: var(--muted-foreground);
+}
+.runAction > a,
+.runAction > button:first-of-type:not(.workToggle),
+.runLinks a,
+.quickAsk {
+  color: var(--primary);
+  font-weight: 550;
+}
+.runAction .workToggle {
+  margin-left: auto;
+  font-size: 12px;
+}
+.runStrip :is(a, button):hover,
+.quickAsk:hover {
+  text-decoration: underline;
+}
+.latestRun {
+  padding-top: 6px;
+  font-size: 12px;
+}
+.workbench {
+  max-height: 32svh;
+  overflow: auto;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.quickAsk {
+  font-size: 13px;
+}
+.backInbox {
+  display: inline-block;
+  color: var(--primary);
+  font-size: 14px;
+  padding: 4px 0 10px;
+}
+@media (min-width: 1024px) {
+  .mailSplit.selected {
+    display: grid;
+    grid-template-columns: clamp(270px, 26vw, 365px) minmax(0, 1fr);
+    gap: clamp(16px, 2vw, 30px);
+  }
+  .mailSplit.selected > aside {
+    border-right: 1px solid var(--border);
+    padding-right: 10px;
+  }
+  .mailSplit.selected .record.envelope {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    padding: 14px 8px;
+    align-items: start;
+  }
+  .mailSplit.selected .record.envelope > span:first-child,
+  .backInbox {
+    display: none;
+  }
+  .mailSplit.selected .inboxFilters :is(label, select) {
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .mailSplit.selected .mailTag {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1023px) {
+  .mailSplit.selected > aside {
+    display: none;
+  }
+  .teamCase {
+    height: calc(100svh - 212px);
+  }
+  .runAction .workToggle {
+    margin-left: 0;
+  }
+  .runAction button,
+  .runAction a {
+    padding-block: 5px;
+  }
+}

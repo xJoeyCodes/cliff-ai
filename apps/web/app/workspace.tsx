@@ -51,6 +51,12 @@ export function useSession() {
   return useContext(Session);
 }
 
+const previewToken =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW === "1"
+    ? "local-preview"
+    : "";
+
 export function Account() {
   const { token, setSession } = useSession();
   const [open, show] = useState(false);
@@ -58,7 +64,7 @@ export function Account() {
   const [failure, fail] = useState("");
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
-  return token ? (
+  return token && token !== previewToken ? (
     <Button className="w-full justify-start!" onClick={() => setSession("")}>
       <LogOut />
       Sign out
@@ -170,7 +176,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const [message, toast] = useState("");
   const [session, set] = useState({
-    token: "",
+    token: previewToken,
     query: new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: 15000 } },
     }),
@@ -192,7 +198,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
       defaultOptions: { queries: { retry: false, staleTime: 15000 } },
     });
     if (info) query.setQueryData(["session"], info);
-    set({ token, query });
+    set({ token: token || previewToken, query });
     notify(token ? "Signed in as " + info?.capability : "Signed out");
     setDrawer(false);
   }
@@ -274,7 +280,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
             Settings
           </Link>
           <div className="mt-2 border-t pt-3">
-            <Account />
+            {(!previewToken || session.token !== previewToken) && <Account />}
           </div>
         </div>
       </div>

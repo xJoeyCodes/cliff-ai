@@ -8,7 +8,7 @@ const s = z.string(),
   id = s.regex(/^[0-9a-f]{32}$/),
   datetime = s.pipe(z.string().refine((v) => Number.isFinite(Date.parse(v))));
 export const sessionInfo = z.object({
-  capability: z.enum(["engineer", "support"]),
+  capability: z.enum(["engineer", "support", "preview"]),
   scopes: z.array(s),
 });
 export const receipt = z.object({ id: s.min(1), state: s.optional() });

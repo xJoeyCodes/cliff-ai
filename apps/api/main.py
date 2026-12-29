@@ -1,5 +1,5 @@
 from typing import Literal
-from fastapi import Query
+from fastapi import Query, Request
 from apps.api import review, mercury
 from apps.api.execution import canonical
 from concurrent.futures import ThreadPoolExecutor
@@ -100,7 +100,19 @@ def require(condition):
 bearer = HTTPBearer(auto_error=False)
 
 
-def identity(auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
+def identity(
+    request: Request, auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+):
+    if (
+        auth
+        and auth.credentials == "local-preview"
+        and getattr(request.app.state, "preview", False)
+        and request.method == "GET"
+        and request.client
+        and request.client.host == "127.0.0.1"
+        and request.url.hostname in {"localhost", "127.0.0.1"}
+    ):
+        return "preview"
     if auth:
         with read() as conn:
             users = conn.execute(sa.select(db.identities)).all()
@@ -115,7 +127,16 @@ def identity(auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer
     raise HTTPException(401, "authentication_required")
 
 
-def engineer(actor: Annotated[str, Depends(identity)]):
+def engineer(request: Request, actor: Annotated[str, Depends(identity)]):
+    # The demo reader gets the same queue metadata as support and two
+    # additional read endpoints. Evidence, audit and mutations remain private.
+    if (
+        actor == "preview"
+        and request.method == "GET"
+        and request.scope["route"].path
+        in {"/mercury", "/releases", "/releases/{key}", "/releases/{key}/events"}
+    ):
+        return actor
     if actor != "engineer":
         raise HTTPException(403, "engineer_required")
     return actor

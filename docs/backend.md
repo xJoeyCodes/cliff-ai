@@ -140,3 +140,7 @@ This script uses a disposable SQLite database and temporary demo tokens. It remo
 2. Submit a synthetic checkout issue with reproduction steps. Open the saved ticket, select the relevant scope, confirm and follow the activity. Refresh and reauthenticate to check the saved evidence. If configuration, reproduction or validation fails, use the recorded outcome. An incomplete run has no release path.
 3. When ready, open Reviews. Check the original request, cause citations, exact diff, risk, original assertion failure, candidate reproducer and existing suite. Verify the revision and proof match the change you intend to approve.
 4. Only the authorized engineer should confirm approval or rejection. After approval, inspect Mercury and make an independent decision about a local release. Check the release activity, regression detail and source hash. Compare the active version against the candidate and verify checkout in the local shop. Keep failures and rollbacks in the release history.
+
+## Temporary local preview
+
+Start the loopback demo with CLIFF_LOCAL_PREVIEW=1 and Next dev with NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW=1. Use synthetic records only. Anyone on this machine can browse ticket descriptions, investigation status, review queues and release history in this mode. The public preview marker grants no engineer commands, private evidence or audit trail. Settings retains optional engineer sign-in. Remove both flags and restart for standard authentication.

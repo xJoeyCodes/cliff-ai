@@ -1,11 +1,13 @@
 """Single worker demo with independent loopback listeners."""
 
 import asyncio
+import os
 import uvicorn
 from apps.api.main import app
 
 
 async def serve():
+    app.state.preview = os.getenv("CLIFF_LOCAL_PREVIEW") == "1"
     operator = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8000, access_log=False))
     controller = asyncio.create_task(operator.serve())
     while not operator.started and not controller.done():

@@ -428,3 +428,28 @@ def test_exact_review_binding(client, monkeypatch):
         wrong = {**change, name: "0" * len(change[name])}
         assert client.post(path + "/releases", headers=ENGINEER, json=wrong).status_code == 409
     assert client.get("/releases", headers=ENGINEER).json() == []
+
+
+def test_local_preview(client, monkeypatch):
+    headers = {"Authorization": "Bearer local-preview"}
+    assert client.get("/tickets", headers=headers).status_code == 401
+    monkeypatch.setattr(main.app.state, "preview", True, raising=False)
+    assert client.get("/tickets", headers=headers).status_code == 401
+    with TestClient(main.app, base_url="http://127.0.0.1", client=("127.0.0.1", 11322)) as local:
+        assert local.get("/session", headers=headers).json() == {
+            "capability": "preview",
+            "scopes": [],
+        }
+        for path in ("/tickets", "/releases", "/mercury"):
+            assert local.get(path, headers=headers).status_code == 200
+        key = intake(local)
+        run = "/investigations/" + key
+        assert local.get(run + "/evidence", headers=headers).status_code == 403
+        assert (
+            local.post(
+                "/tickets/" + key + "/investigations", headers=headers, json={"scope": "delivery"}
+            ).status_code
+            == 401
+        )
+        assert local.post(run + "/review", headers=headers, json={}).status_code == 401
+        assert local.post(run + "/releases", headers=headers, json={}).status_code == 401

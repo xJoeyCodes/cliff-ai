@@ -25,6 +25,7 @@ def table(name, *fields, unique=()):
 
 
 identities = table("identities", "capability")
+deleted = table("deleted_tickets", "actor", "created")
 tickets = table("tickets", "description", "author", "created")
 runs = table("runs", "ticket", "state", "scope", "snapshot", "created")
 candidates = table("candidates", "baseline", "digest", "revision", "diff", "proof", "status")
@@ -143,7 +144,7 @@ def migrate(db):
         raise RuntimeError("SQLite required")
     with write(db) as conn:
         version = conn.exec_driver_sql("PRAGMA user_version").scalar()
-        if version > 2:
+        if version > 3:
             raise RuntimeError("newer database")
         if version == 0:
             metadata.create_all(conn)
@@ -159,6 +160,9 @@ def migrate(db):
         if version < 2:
             metadata.create_all(conn)
             conn.exec_driver_sql("PRAGMA user_version=2")
+        if version < 3:
+            deleted.create(conn, checkfirst=True)
+            conn.exec_driver_sql("PRAGMA user_version=3")
         for item in (
             conn.execute(
                 sa.select(runs).where(runs.c.state.in_(["queued", "running", "cancelling"]))

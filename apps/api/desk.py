@@ -105,7 +105,7 @@ def sign_in(conn, body, request, response):
 
 def find(conn, key, owner=None):
     t = db.row(conn, db.threads, key)
-    if not t or (owner and t.customer != owner):
+    if not t or (owner and t.customer != owner) or db.row(conn, db.deleted, key):
         raise HTTPException(404, "thread_missing")
     return t
 
@@ -295,7 +295,10 @@ def mount(app, read, engine, user):
             owner = customer(conn, request)
             rows = conn.execute(
                 sa.select(db.threads)
-                .where(db.threads.c.customer == owner.id)
+                .where(
+                    db.threads.c.customer == owner.id,
+                    db.threads.c.id.not_in(sa.select(db.deleted.c.id)),
+                )
                 .order_by(db.threads.c.updated.desc())
             ).mappings()
             return {"name": owner.name, "items": [summary(conn, row) for row in rows]}

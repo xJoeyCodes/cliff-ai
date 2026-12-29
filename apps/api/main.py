@@ -89,7 +89,7 @@ def get(conn, table, key):
     if isinstance(key, str) and not re.fullmatch("[a-f0-9]{32}", key):
         raise HTTPException(404, "unknown_record")
     found = db.row(conn, table, key)
-    if found is None:
+    if found is None or (table is db.tickets and db.row(conn, db.deleted, key)):
         raise HTTPException(404, "unknown_record")
     return found
 
@@ -279,7 +279,7 @@ def tickets(
     queue: Literal["all", "investigations", "reviews"] = "all",
 ) -> list[Detail]:
     with read() as conn:
-        statement = sa.select(db.tickets)
+        statement = sa.select(db.tickets).where(db.tickets.c.id.not_in(sa.select(db.deleted.c.id)))
         if q.strip():
             needle = q.strip().lower()
             statement = statement.where(
@@ -324,6 +324,28 @@ def tickets(
             ).mappings():
                 page[thread.id].conversation = desk.summary(conn, thread)
     return list(page.values())
+
+
+@app.delete("/tickets/{key}")
+def delete_ticket(key: str, actor: Engineer) -> Receipt:
+    with db.write(engine) as conn:
+        get(conn, db.tickets, key)
+        states = conn.execute(sa.select(db.runs.c.state).where(db.runs.c.ticket == key)).scalars()
+        require(
+            not set(states).intersection(
+                {
+                    "queued",
+                    "running",
+                    "cancelling",
+                    "approved",
+                    "releasing",
+                    "awaiting_engineer_review",
+                }
+            )
+        )
+        conn.execute(db.deleted.insert().values(id=key, actor=actor, created=db.now()))
+        db.log(conn, actor, "ticket_deleted", key)
+    return Receipt(id=key, state="deleted")
 
 
 @app.get("/tickets/{key}")

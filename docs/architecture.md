@@ -88,3 +88,7 @@ The conversation shows the latest scoped run and the next person who needs to ac
 The release executor writes one customer-visible message in the transaction that records a verified release on a linked Mercury ticket. The customer portal offers a retry link and two decisions. The confirmation endpoint checks session ownership, the current live run, its verified status, and the public message sequence again during the write. A conflicting reply or repeat submission returns 409. Private notes stay outside this sequence. A customer can resolve or reopen the original ticket and retain earlier messages and evidence. This action never triggers another deployment.
 
 The local browser exercise in apps/web/live/desk.spec.ts uses separate sessions for the live support exchange. Release prompts and decision-navigation states use browser fixtures. The API integration tests in tests/test_desk.py exercise the persisted verification gate using a disposable database.
+
+## Deleting a ticket
+
+An engineer may DELETE /tickets/{key} after confirmation in the inbox. A SQLite v3 tombstone and audit record remove it from both desks, block direct ticket and conversation access, and prevent a fresh investigation. Active work, pending reviews and approved releases must finish or be decided first. Deletion is logical. The original data and engineering evidence remain stored for audit and replay. This is not a personal data erasure facility.

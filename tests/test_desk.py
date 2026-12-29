@@ -166,3 +166,17 @@ def test_feedback_requires_verified_release(client, monkeypatch):  # noqa: F811
         seq = shopper.get(url, headers=HEAD).json()["sequence"]
         assert feedback(True).status_code == 201
         assert shopper.get(url, headers=HEAD).json()["status"] == "resolved"
+
+
+def test_engineer_delete(client):  # noqa: F811
+    assert account(client, "delete_demo").status_code == 200
+    draft = {"kind": "feature", "subject": "Edit orders", "body": "Can I edit a saved order?"}
+    key = client.post(ROOT + "/threads", headers=HEAD, json=draft).json()["id"]
+    path = "/tickets/" + key
+    assert client.delete(path, headers=SUPPORT).status_code == 403
+    assert client.delete(path, headers=ENGINEER).status_code == 200
+    assert client.get(path, headers=ENGINEER).status_code == 404
+    assert client.get("/tickets", headers=ENGINEER).json() == []
+    assert client.get(ROOT + "/threads", headers=HEAD).json()["items"] == []
+    assert client.get(ROOT + "/threads/" + key, headers=HEAD).status_code == 404
+    assert client.delete(path, headers=ENGINEER).status_code == 404

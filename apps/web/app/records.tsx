@@ -38,6 +38,7 @@ import {
   type Run,
   pretty,
   explain,
+  active,
   pending,
 } from "./client";
 import { Begin, Cancel } from "./intents";
@@ -137,6 +138,17 @@ type InboxPosition = {
   top: number;
 };
 const emptyInbox: InboxPosition = { search: "", filter: "", offset: 0, top: 0 };
+function seenThreads(): Record<string, number> {
+  try {
+    const data = JSON.parse(
+      window.localStorage.getItem("mercury.seen") ?? "{}",
+    );
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
+
 function savedInbox(): InboxPosition {
   if (typeof window === "undefined") return emptyInbox;
   try {
@@ -165,27 +177,44 @@ function Mailbox({ selected }: { selected?: string }) {
   const [category, pick] = useState(initial.filter);
   const [offset, move] = useState(initial.offset);
   const [seen, remember] = useState<Record<string, number>>(() => {
-    if (typeof window === "undefined") return {};
-    return JSON.parse(localStorage.getItem("mercury.seen") || "{}");
+    return seenThreads();
   });
   const listRef = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
   function savePosition() {
-    sessionStorage.setItem(
-      "mercury.inbox",
-      JSON.stringify({
-        search,
-        filter: category,
-        offset,
-        top: listRef.current?.scrollTop ?? 0,
-      }),
-    );
+    try {
+      sessionStorage.setItem(
+        "mercury.inbox",
+        JSON.stringify({
+          search,
+          filter: category,
+          offset,
+          top: listRef.current?.scrollTop ?? 0,
+        }),
+      );
+    } catch {
+      return;
+    }
   }
   useEffect(() => {
-    sessionStorage.setItem(
-      "mercury.inbox",
-      JSON.stringify({ search, filter: category, offset, top: initial.top }),
-    );
+    try {
+      sessionStorage.setItem(
+        "mercury.inbox",
+        JSON.stringify({
+          search,
+          filter: category,
+          offset,
+          top:
+            search === initial.search &&
+            category === initial.filter &&
+            offset === initial.offset
+              ? initial.top
+              : 0,
+        }),
+      );
+    } catch {
+      return;
+    }
   }, [search, category, offset, initial]);
   const feed = useRecord(
     "tickets?offset=" +
@@ -197,7 +226,7 @@ function Mailbox({ selected }: { selected?: string }) {
   const cache = useQueryClient();
   useEffect(() => {
     function sync() {
-      remember(JSON.parse(localStorage.getItem("mercury.seen") || "{}"));
+      remember(seenThreads());
     }
     window.addEventListener("mercury-read", sync);
     window.addEventListener("storage", sync);
@@ -281,7 +310,13 @@ function Mailbox({ selected }: { selected?: string }) {
                   if (el && !restored.current) {
                     restored.current = true;
                     const parent = el.closest<HTMLDivElement>(".inboxScroll");
-                    if (parent) parent.scrollTop = initial.top;
+                    if (parent)
+                      parent.scrollTop =
+                        search === initial.search &&
+                        category === initial.filter &&
+                        offset === initial.offset
+                          ? initial.top
+                          : 0;
                   }
                 }}
               >
@@ -504,8 +539,13 @@ function List({ area }: { area: string }) {
     </>
   );
 }
-function Work({ item }: { item: import("./client").Ticket }) {
-  const thread = item.conversation!;
+function Work({
+  item,
+  thread,
+}: {
+  item: import("./client").Ticket;
+  thread: import("./conversation").Summary;
+}) {
   const latest = item.investigations.at(-1);
   const run = latest?.scope ? latest : undefined;
   const actor = useActor();
@@ -536,11 +576,9 @@ function Work({ item }: { item: import("./client").Ticket }) {
     releaseFor(key) ? "/releases/" + releaseFor(key)?.id : "/releases";
   const revisable = state === "repair_validation_failed";
   const returned = done && thread.sender === "customer" && !closed;
-  const actionLabel = engineer ? "Start investigation" : "Engineer sign-in";
+  const actionLabel = "Start investigation";
 
-  const working = ["running", "queued", "cancelling", "releasing"].includes(
-    state,
-  );
+  const working = active.has(state) || state === "releasing";
   const destination = review || revisable ? "/reviews/" : "/investigations/";
   const steps = checks.data?.map((r) => r.observation);
   const regression = steps?.findLast(
@@ -587,9 +625,15 @@ function Work({ item }: { item: import("./client").Ticket }) {
         {!decision && !closed && !waiting && run && !launch ? (
           done ? (
             <strong>{next}</strong>
+          ) : (review || revisable) && !engineer ? (
+            <Link href="/settings">Sign in for review</Link>
+          ) : state === "releasing" && engineer ? (
+            <Link href={releasePath(run.id)}>Follow release</Link>
           ) : (
             <Link href={destination + run.id}>{next}</Link>
           )
+        ) : launch && !engineer ? (
+          <Link href="/settings">Engineer sign-in</Link>
         ) : launch ? (
           <button aria-expanded={show} onClick={() => expand(!show)}>
             {next}
@@ -620,7 +664,9 @@ function Work({ item }: { item: import("./client").Ticket }) {
             <span>Suite {suite.exit_code === 0 ? "passed" : "failed"}</span>
           )}
           {state === "approved" && <span>Release requires an engineer</span>}
-          {done && <Link href={releasePath(run.id)}>Verified release</Link>}
+          {done && engineer && (
+            <Link href={releasePath(run.id)}>Verified release</Link>
+          )}
         </div>
       )}
       {show && (
@@ -631,8 +677,10 @@ function Work({ item }: { item: import("./client").Ticket }) {
               Use the conversation menu to accept, defer or decline. Planning
               does not authorize release.
             </p>
-          ) : launch ? (
+          ) : launch && engineer ? (
             <Begin ticket={item} />
+          ) : launch ? (
+            <p>Sign in with an engineer token in Settings to choose a scope.</p>
           ) : (
             <p>{explain(state)}</p>
           )}
@@ -643,24 +691,26 @@ function Work({ item }: { item: import("./client").Ticket }) {
                 <Link href={"/investigations/" + r.id}>
                   {r.scope} / {pretty(r.state)}
                 </Link>
-                {[
-                  pending,
-                  "approved",
-                  "verified",
-                  "repair_validation_failed",
-                  "rejected",
-                  "invalidated",
-                ].includes(r.state) && (
-                  <Link href={"/reviews/" + r.id}>Review</Link>
-                )}
-                {[
-                  "verified",
-                  "releasing",
-                  "rolled_back",
-                  "release_failed",
-                ].includes(r.state) && (
-                  <Link href={releasePath(r.id)}>Releases</Link>
-                )}
+                {engineer &&
+                  [
+                    pending,
+                    "approved",
+                    "verified",
+                    "repair_validation_failed",
+                    "rejected",
+                    "invalidated",
+                  ].includes(r.state) && (
+                    <Link href={"/reviews/" + r.id}>Review</Link>
+                  )}
+                {engineer &&
+                  [
+                    "verified",
+                    "releasing",
+                    "rolled_back",
+                    "release_failed",
+                  ].includes(r.state) && (
+                    <Link href={releasePath(r.id)}>Releases</Link>
+                  )}
               </div>
             ))}
         </aside>
@@ -671,12 +721,16 @@ function Work({ item }: { item: import("./client").Ticket }) {
 function TicketView({ id }: { id: string }) {
   const markSeen = useCallback((thread: import("./conversation").Summary) => {
     if (document.hidden) return;
-    const read = JSON.parse(localStorage.getItem("mercury.seen") || "{}");
+    const read = seenThreads();
     if (read[thread.id] === thread.sequence) return;
-    localStorage.setItem(
-      "mercury.seen",
-      JSON.stringify({ ...read, [thread.id]: thread.sequence }),
-    );
+    try {
+      localStorage.setItem(
+        "mercury.seen",
+        JSON.stringify({ ...read, [thread.id]: thread.sequence }),
+      );
+    } catch {
+      return;
+    }
     window.dispatchEvent(new Event("mercury-read"));
   }, []);
   const ticket = useRecord("tickets/" + id, ticketSchema, true, true);
@@ -687,7 +741,7 @@ function TicketView({ id }: { id: string }) {
           {item.conversation ? (
             <>
               <div className="teamCase">
-                <Work key={id} item={item} />
+                <Work key={id} item={item} thread={item.conversation} />
                 <div className="teamMail">
                   <Conversation team key={id} id={id} onChange={markSeen} />
                 </div>

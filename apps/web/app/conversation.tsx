@@ -101,10 +101,19 @@ export async function call<T>(
 }
 export function StatusLine({ item }: { item: Summary }) {
   const status = labels[item.status] ?? item.status;
+  const label = [
+    "resolved",
+    "waiting",
+    "declined",
+    "deferred",
+    "proposed",
+  ].includes(item.status)
+    ? status
+    : item.progress || status;
   return (
     <span className="desk-state">
-      <i /> {status}
-      {item.progress && item.status !== "resolved" && <> · {item.progress}</>}
+      <i aria-hidden="true" />
+      {label}
     </span>
   );
 }

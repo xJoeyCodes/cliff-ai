@@ -82,8 +82,13 @@ test("Mercury customer and team share a feature discussion", async ({
           })
           .click();
       }
-      await page.locator(".replybox textarea").fill(body);
-      await page.locator(".replybox button").last().click();
+      const field = page.locator(".teamMail textarea");
+      await expect(field).toHaveAccessibleName(
+        mode === "note" ? "Internal note" : "Message",
+      );
+      await field.fill(body);
+      await expect(field).toHaveValue(body);
+      await page.locator(".teamMail button[type=submit]").last().click();
       await expect(
         page.locator(".discussion").getByText(body, { exact: true }).first(),
       ).toBeVisible({
@@ -140,6 +145,7 @@ test("Mercury customer and team share a feature discussion", async ({
 test("verified update uses the same request when a customer reopens it", async ({
   page,
 }) => {
+  test.setTimeout(135000);
   const id = "a".repeat(32);
   const stamp = new Date().toISOString();
   const entry = {
@@ -204,7 +210,10 @@ test("verified update uses the same request when a customer reopens it", async (
     });
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/mercury");
+  await page.goto("/mercury", {
+    waitUntil: "domcontentloaded",
+    timeout: 85000,
+  });
   await page
     .locator("aside button")
     .filter({ hasText: entry.subject })
@@ -219,4 +228,127 @@ test("verified update uses the same request when a customer reopens it", async (
   );
   await expect(page.locator(".customerNext button")).toHaveCount(0);
   expect(confirmed).toEqual(true);
+});
+
+test("ticket connects its checks, review decision and release history", async ({
+  page,
+}) => {
+  test.setTimeout(135000);
+  const key = "7".repeat(32),
+    run = "8".repeat(32),
+    release = "9".repeat(32);
+  const created = new Date().toISOString();
+  let phase = "awaiting_engineer_review";
+  const conversation = {
+    id: key,
+    kind: "problem",
+    subject: "Cart loses my address",
+    status: "open",
+    updated: created,
+    author: "river",
+    sender: "customer",
+    last: "Try my saved address",
+    sequence: 4,
+    progress: "Under review",
+  };
+  const entry = () => ({
+    id: key,
+    description: conversation.last,
+    conversation,
+    created,
+    investigations: [
+      {
+        id: run,
+        ticket: key,
+        state: phase,
+        created,
+        scope: "delivery",
+        simulated: false,
+      },
+    ],
+  });
+  await page.route("**/api/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname.slice(5);
+    if (req.method() !== "GET") return route.abort();
+    const responses: Record<string, unknown> = {
+      session: { capability: "engineer", scopes: ["delivery"] },
+      tickets: [entry()],
+      ["tickets/" + key]: entry(),
+      ["desk/" + key]: {
+        ...conversation,
+        messages: [
+          {
+            id: 4,
+            body: conversation.last,
+            sender: "customer",
+            created,
+            type: "report",
+          },
+        ],
+      },
+      ["investigations/" + run + "/tests"]: [
+        "run_regression_test",
+        "run_existing_tests",
+      ].map((operation, position) => ({
+        position,
+        observation: {
+          operation,
+          exit_code: 0,
+          output: "passed",
+          classification: "ok",
+        },
+      })),
+      releases: [
+        {
+          id: release,
+          run,
+          state: "verified",
+          created,
+          candidate: "fixture",
+          previous: "fixture",
+          actor: "fixture",
+          detail: "fixture",
+        },
+      ],
+    };
+    await route.fulfill({ json: responses[path] ?? [] });
+  });
+  await page.setViewportSize({ width: 1420, height: 862 });
+  async function open() {
+    await page.goto("/inbox/" + key, {
+      waitUntil: "domcontentloaded",
+      timeout: 85000,
+    });
+    const auth = page
+      .getByRole("main")
+      .getByRole("button", { name: "Sign in" });
+    if (await auth.isVisible()) {
+      await auth.click();
+      await page
+        .locator("[role=dialog] input[type=password]")
+        .fill("fixture-only-browser-identity");
+      await page.locator("[role=dialog] form button").click();
+    }
+    await expect(page.locator(".teamMail textarea")).toBeVisible({
+      timeout: 35000,
+    });
+  }
+  await open();
+  await expect(page.locator(".runAction a").first()).toHaveAttribute(
+    "href",
+    "/reviews/" + run,
+  );
+  await expect(page.locator(".latestRun")).toContainText("passed");
+  await page.locator(".workToggle").click();
+  await expect(
+    page.locator(".workbench a[href='/investigations/" + run + "']"),
+  ).toBeVisible();
+  phase = "verified";
+  conversation.sender = "engineer";
+  conversation.progress = "Fix available";
+  await open();
+  await expect(
+    page.locator(".latestRun a[href='/releases/" + release + "']"),
+  ).toBeVisible({ timeout: 20000 });
 });

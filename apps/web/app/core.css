@@ -131,7 +131,7 @@
   }
 }
 
-:root[data-still] .core :is(.suspension, .stratum) {
+:root[data-still] .core * {
   animation: none;
   transition: none;
 }

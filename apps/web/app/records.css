@@ -272,3 +272,26 @@
 .caseLayout [role="tabpanel"] code:not(pre code, td code) {
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 480px) {
+  [role="dialog"]:has(.confirmChange) {
+    max-height: 94dvh;
+    padding: 16px;
+  }
+  [role="dialog"]:has(.confirmChange) header {
+    margin-bottom: 12px;
+  }
+  .confirmChange {
+    gap: 12px;
+  }
+  .confirmChange dl {
+    gap: 7px;
+  }
+  .confirmChange textarea {
+    min-height: 68px;
+    font-size: 16px;
+  }
+  .confirmChange button {
+    min-height: 44px;
+  }
+}

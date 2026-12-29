@@ -29,6 +29,19 @@ test("mobile navigation, saved appearance and keyboard focus", async ({
   await sheet.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/, { timeout: 25000 });
   await expect(sheet).toHaveCount(0);
+  const still = page.getByRole("checkbox", { name: /keep cliff core still/i });
+  await still.check();
+  await expect(page.locator("html")).toHaveAttribute("data-still", "");
+  await page.reload();
+  await expect(still).toBeChecked();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".core")).toHaveAttribute("data-visible", "");
+  expect(
+    await page
+      .locator(".core")
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -57,9 +70,10 @@ test("preserve a draft after network failure and prevent empty templates", async
   await expect(field).toHaveValue("The save button does nothing.");
 });
 
-test("engineer views recorded evidence in an explicitly simulated case", async ({
-  page,
-}) => {
+async function openReview(
+  page: import("@playwright/test").Page,
+  controls = false,
+) {
   const id = "a".repeat(32);
   const url = "/investigations/" + id;
   const record = {
@@ -121,12 +135,26 @@ test("engineer views recorded evidence in an explicitly simulated case", async (
     [url + "/evidence"]: { tools: [observation], artifacts: [] },
     [url + "/tests"]: [{ position: 0, observation }],
   };
+  const proposal = responses[url + "/review"] as {
+    stage: string;
+    verified: boolean;
+    decision: unknown;
+    report: { execution: string };
+    change: { status: string };
+  };
+  if (controls) {
+    // GET-only contract fixture. Never submit a decision or contact Mercury.
+    record.simulated = false;
+    proposal.report.execution = "live";
+    proposal.verified = true;
+    Object.assign(responses["/mercury"] as object, { ready: true });
+  }
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     expect(request.method()).toBe("GET");
     expect(request.headers()["authorization"]).toBe("Bearer " + token);
     const path = new URL(request.url()).pathname.slice(4);
-    if (path === url + "/events") return route.fulfill({ status: 204 });
+    if (path.endsWith("/events")) return route.fulfill({ status: 204 });
     expect(responses[path]).toBeTruthy();
     await route.fulfill({ json: responses[path] });
   });
@@ -142,6 +170,14 @@ test("engineer views recorded evidence in an explicitly simulated case", async (
     .click();
   await page.locator('a.record[href^="/reviews/"]').first().click();
   await expect(page).toHaveURL("/reviews/" + id, { timeout: 25000 });
+  await expect(page.locator(".core")).toHaveAttribute("data-phase", "review");
+  return { record, proposal, responses, url, id, ticket, observation };
+}
+
+test("engineer views evidence in an explicitly simulated case", async ({
+  page,
+}) => {
+  const { ticket, observation } = await openReview(page);
   await expect(page.getByText("Simulated execution")).toBeVisible();
   await expect(page.getByText(ticket.description)).toBeVisible();
   await expect(page.getByText("Evidence proof")).toBeVisible();
@@ -179,4 +215,125 @@ test("engineer views recorded evidence in an explicitly simulated case", async (
   }
   await page.reload();
   await expect(page.getByRole("main").getByText(/Sign in to/)).toBeVisible();
+});
+
+test("Core remains static offscreen and under reduced motion", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1320, height: 830 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const core = page.locator(".core");
+  await expect(core).toHaveAttribute("data-visible", "");
+  await expect(core).toHaveAttribute("data-phase", "idle");
+  const playing = () =>
+    core.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .some((a) => a.playState === "running"),
+    );
+  await expect.poll(playing).toBe(true);
+  const field = page.locator("main textarea").first();
+  await field.fill("Delivery is unavailable");
+  if (process.env.CLIFF_VISUAL_TEST) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: info.outputPath("intake.png") });
+  }
+  await page.setViewportSize({ width: 375, height: 540 });
+  await page.addStyleTag({ content: "body{padding-bottom:110vh}" });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(playing).toBe(false);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(playing).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(playing).toBe(false);
+  await expect(field).toHaveValue("Delivery is unavailable");
+  await expect(core).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});
+
+test("GET-only fixtures exercise mobile review, release focus and terminal status", async ({
+  page,
+}, info) => {
+  const { record, proposal, responses, id } = await openReview(page, true);
+  const core = page.locator(".core");
+  const refresh = async () => {
+    await page.getByRole("button", { name: "Refresh records" }).click();
+  };
+  const capture = async (name: string) => {
+    if (process.env.CLIFF_VISUAL_TEST) {
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: info.outputPath(name + ".png") });
+    }
+  };
+  await page.setViewportSize({ width: 375, height: 720 });
+  await page.getByRole("button", { name: /inspect exact diff/i }).click();
+  for (const name of [
+    "Reject repair",
+    "Approve repair",
+    "Release to Mercury",
+  ]) {
+    if (name.startsWith("Release")) {
+      const { baseline, revision, digest, proof } =
+        proposal.change as typeof proposal.change & Record<string, string>;
+      record.state = proposal.stage = proposal.change.status = "approved";
+      proposal.decision = {
+        binding: { baseline, revision, digest, proof },
+        actor: "Fixture",
+        comment: "Inspection only",
+        created: record.created,
+        decision: "approve",
+      };
+      await refresh();
+      await expect(core).toHaveAttribute("data-phase", "completed");
+    }
+    const trigger = page.getByRole("button", { name, exact: true });
+    await trigger.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const confirm = dialog.getByRole("button", { name: /confirm/i });
+    await expect(confirm).toBeDisabled();
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await capture(name.split(" ")[0]);
+    await dialog.getByRole("checkbox").check();
+    await expect(confirm).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  }
+  const releaseId = "b".repeat(32);
+  const path = "/releases/" + releaseId;
+  const entry = {
+    id: releaseId,
+    run: id,
+    state: "release_failed",
+    actor: "Fixture",
+    detail: "Fixture: verification stopped",
+    created: record.created,
+    previous: "0".repeat(64),
+    candidate: "1".repeat(64),
+  };
+  responses[path] = entry;
+  responses["/releases"] = [entry];
+  responses[path + "/events"] = null;
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page
+    .getByRole("link", { name: "Releases", exact: true })
+    .first()
+    .click();
+  await page.locator("a.record[href='" + path + "']").click();
+  await expect(core).toHaveAttribute("data-phase", "failed");
+  await expect(page.getByText(/Fixture: verification stopped/)).toBeVisible();
+  await capture("failed-release");
+  entry.state = "verified";
+  entry.detail = "Fixture: post-release checks recorded";
+  await refresh();
+  await expect(core).toHaveAttribute("data-phase", "completed");
+  await expect(page.getByText(/Fixture: post-release/)).toBeVisible();
+  await capture("verified-release");
 });

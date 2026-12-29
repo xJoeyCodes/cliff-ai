@@ -236,7 +236,11 @@ function Confirmation({
             >
               {submit.isPending
                 ? "Checking…"
-                : "Confirm " + labels[action].toLowerCase()}
+                : {
+                    approve: "Confirm approval",
+                    reject: "Confirm rejection",
+                    release: "Confirm release",
+                  }[action]}
             </Button>
           </div>
         </form>

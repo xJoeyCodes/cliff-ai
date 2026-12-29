@@ -1,7 +1,7 @@
 "use client";
 import { CliffCore } from "./core";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { ChevronRight, RefreshCw, Search } from "lucide-react";
 import { Account, ThemeButton, useSession } from "./workspace";
@@ -90,11 +90,17 @@ function Row({
     </Link>
   );
 }
+function observePreference(refresh: () => void) {
+  document.addEventListener("cliff-core-change", refresh);
+  return () => document.removeEventListener("cliff-core-change", refresh);
+}
+
 function CorePreference() {
-  const [still, setStill] = useState(
-    () =>
-      typeof document !== "undefined" &&
-      document.documentElement.hasAttribute("data-still"),
+  // Hydrate with the static HTML value, then read the pre-paint preference.
+  const still = useSyncExternalStore(
+    observePreference,
+    () => document.documentElement.hasAttribute("data-still"),
+    () => false,
   );
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4">
@@ -106,7 +112,7 @@ function CorePreference() {
         onChange={(event) => {
           const checked = event.currentTarget.checked;
           document.documentElement.toggleAttribute("data-still", checked);
-          setStill(checked);
+          document.dispatchEvent(new Event("cliff-core-change"));
           try {
             localStorage.setItem("cliff.core", checked ? "still" : "auto");
           } catch {}

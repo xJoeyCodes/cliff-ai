@@ -84,8 +84,8 @@ def score(case, expected, source):
     )
 
 
-def preflight():
-    if not all(os.getenv(key) for key in ("GEMINI_API_KEY", "GEMINI_MODEL")):
+def preflight(*, provider=True):
+    if provider and not all(os.getenv(key) for key in ("GEMINI_API_KEY", "GEMINI_MODEL")):
         return "missing_provider_configuration"
     if not shutil.which("docker"):
         return "missing_docker"
@@ -99,14 +99,14 @@ def preflight():
         return "sandbox_unavailable"
 
 
-async def evaluate(live):
+async def evaluate(live, *, docker=False):
     fixtures = baseline(REV)
     original = fixtures["shop.py"]
-    reason = preflight() if live else None
+    reason = preflight(provider=live) if live or docker else None
     limits = Limits() if live else Limits(attempts=1)
     rows = []
     output = dict(
-        mode="live" if live else "scripted_host",
+        mode="live" if live else "scripted_docker" if docker else "scripted_host",
         baseline=REV,
         started_at=datetime.now(UTC).isoformat(),
         python=sys.version.split()[0],
@@ -119,6 +119,7 @@ async def evaluate(live):
         rows=rows,
     )
     if reason:
+        output["provider_requests"] = 0
         return output
     if live:
         try:
@@ -133,8 +134,12 @@ async def evaluate(live):
 
         output["model"] = Replay.name
 
-        def factory(scope):
-            return LocalFixture(scope, fixtures)
+        if docker:
+            factory = SandboxManager
+        else:
+
+            def factory(scope):
+                return LocalFixture(scope, fixtures)
 
     for name, scope, text, expected, fault in tasks(live):
         if not live:
@@ -203,7 +208,7 @@ async def evaluate(live):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("scripted", "live", "controls"))
+    parser.add_argument("mode", choices=("scripted", "scripted-docker", "live", "controls"))
     options = parser.parse_args()
     if options.mode == "controls":
         Path(".investigations").mkdir(mode=0o700, exist_ok=True)
@@ -218,7 +223,7 @@ def main():
                 "tests/test_review.py",
             ]
         )
-    report = asyncio.run(evaluate(options.mode == "live"))
+    report = asyncio.run(evaluate(options.mode == "live", docker=options.mode == "scripted-docker"))
     path = Path(".investigations") / (options.mode + "-evaluation.json")
     path.parent.mkdir(mode=0o700, exist_ok=True)
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")

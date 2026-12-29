@@ -222,39 +222,43 @@ export function Timeline({ item }: { item: Run }) {
           )}
         </div>
       </div>
-      <ol className="phases">
-        {stages.map((name, i) => (
-          <li
-            key={name}
-            aria-current={i === current && live ? "step" : undefined}
-            className={
-              entries.some((e) => {
-                const name = parse(e)?.stage ?? e.state;
-                return (
-                  /triag|reproduc|initializ|context|diagnos|patch|repairing|validat|review/.test(
-                    name,
-                  ) && phase(name) === i
-                );
-              })
-                ? "visited"
-                : ""
-            }
-          >
-            {name}
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-wrap justify-between gap-2 text-[13px]">
-        <span aria-live="polite">
-          {live ? "Current action" : "Last activity"} ·{" "}
-          {pretty(action?.action || latest?.state || item.state)}
-        </span>
-        {elapsed !== undefined && (
-          <span className="font-mono text-xs text-muted">
-            Elapsed {Math.floor(elapsed / 60)}m {elapsed % 60}s
+      {entries.length > 0 && (
+        <ol className="phases">
+          {stages.map((name, i) => (
+            <li
+              key={name}
+              aria-current={i === current && live ? "step" : undefined}
+              className={
+                entries.some((e) => {
+                  const name = parse(e)?.stage ?? e.state;
+                  return (
+                    /triag|reproduc|initializ|context|diagnos|patch|repairing|validat|review/.test(
+                      name,
+                    ) && phase(name) === i
+                  );
+                })
+                  ? "visited"
+                  : ""
+              }
+            >
+              {name}
+            </li>
+          ))}
+        </ol>
+      )}
+      {latest && (
+        <div className="flex flex-wrap justify-between gap-2 text-[13px]">
+          <span aria-live="polite">
+            {live ? "Current action" : "Last activity"} ·{" "}
+            {pretty(action?.action || latest?.state || item.state)}
           </span>
-        )}
-      </div>
+          {elapsed !== undefined && (
+            <span className="font-mono text-xs text-muted">
+              Elapsed {Math.floor(elapsed / 60)}m {elapsed % 60}s
+            </span>
+          )}
+        </div>
+      )}
       <div
         className="history"
         ref={pane}
@@ -298,7 +302,11 @@ export function Timeline({ item }: { item: Run }) {
             })}
           </ol>
         ) : (
-          <p>Waiting for recorded events.</p>
+          <p className="text-muted">
+            {connection === "History loaded"
+              ? "No events were recorded."
+              : "Waiting for recorded events."}
+          </p>
         )}
       </div>
       {!follow && (

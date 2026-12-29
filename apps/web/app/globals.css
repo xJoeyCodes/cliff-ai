@@ -219,9 +219,7 @@ button:not(:disabled):active,
   transition-duration: 140ms;
   transition-timing-function: var(--ease);
 }
-.btn:disabled {
-  pointer-events: none;
-}
+
 summary:hover,
 .records a.text-accent:hover {
   color: var(--foreground);
@@ -326,15 +324,14 @@ select:focus-visible {
   .feedback,
   .workspaceView,
   .runSummary [role="status"] > span:first-child,
-  .releaseEntry {
+  .releaseEntry [role="status"],
+  .releaseEntry > span {
     animation: arrive 190ms var(--ease);
   }
   .arrival {
     animation: newActivity 280ms var(--ease);
   }
-  .history:focus-within {
-    scroll-behavior: auto;
-  }
+
   .intake .editor {
     transition:
       box-shadow var(--speed) var(--ease),

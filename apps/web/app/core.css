@@ -130,3 +130,13 @@
     animation-play-state: paused;
   }
 }
+
+:root[data-still] .core :is(.suspension, .stratum) {
+  animation: none;
+  transition: none;
+}
+@media (max-width: 600px) {
+  .runSummary > :nth-child(3) {
+    margin-left: 64px;
+  }
+}

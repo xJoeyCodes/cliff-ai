@@ -90,6 +90,31 @@ function Row({
     </Link>
   );
 }
+function CorePreference() {
+  const [still, setStill] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.documentElement.hasAttribute("data-still"),
+  );
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4">
+      Keep Cliff Core still
+      <input
+        className="size-5! accent-accent"
+        type="checkbox"
+        checked={still}
+        onChange={(event) => {
+          const checked = event.currentTarget.checked;
+          document.documentElement.toggleAttribute("data-still", checked);
+          setStill(checked);
+          try {
+            localStorage.setItem("cliff.core", checked ? "still" : "auto");
+          } catch {}
+        }}
+      />
+    </label>
+  );
+}
 function List({ area }: { area: string }) {
   const [term, setTerm] = useState("");
   const [search, apply] = useState("");
@@ -562,6 +587,7 @@ export function Records({ area, id }: { area: string; id?: string }) {
               Switch between Stone and Obsidian
               <ThemeButton />
             </div>
+            <CorePreference />
           </Section>
           <Section title="Workspace access">
             <div className="justify-self-start">

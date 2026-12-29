@@ -9,7 +9,7 @@ export const metadata = {
   description: "Support tickets, investigations and engineer review.",
 };
 
-const appearance = `try{const t=localStorage.getItem('cliff.theme');document.documentElement.dataset.theme=t==='obsidian'?'obsidian':'stone'}catch{}`;
+const appearance = `try{document.documentElement.toggleAttribute('data-still',localStorage.getItem('cliff.core')==='still');const t=localStorage.getItem('cliff.theme');document.documentElement.dataset.theme=t==='obsidian'?'obsidian':'stone'}catch{}`;
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

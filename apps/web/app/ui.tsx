@@ -72,7 +72,7 @@ export function Sections({ items }: { items: Record<string, ReactNode> }) {
     <Tabs.Root defaultValue={names[0]}>
       <Tabs.List
         aria-label="Investigation views"
-        className="mb-6 flex gap-6 border-b"
+        className="flex gap-6 border-b"
       >
         {names.map((name) => (
           <Tabs.Trigger

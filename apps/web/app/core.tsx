@@ -23,8 +23,9 @@ function phase(state: string, stage?: string | null) {
   }
 }
 
+// The perimeter follows a chipped corner. Offset contours suggest a fault line.
 const plane =
-  "M23 53 Q18 50 24 46 L73 21 Q80 18 87 21 L137 40 Q144 43 137 48 L89 76 Q83 79 76 76 Z";
+  "M21 51 L35 36 L66 21 L91 17 L135 34 L141 43 L127 56 L89 76 L76 78 L45 65 Z";
 export const CliffCore = memo(function CliffCore({
   state = "idle",
   stage,
@@ -71,10 +72,13 @@ export const CliffCore = memo(function CliffCore({
       <ellipse cx="80" cy="137" rx="61" ry="10" fill={`url(#${id}shade)`} />
       <g className="suspension">
         {[3, 2, 1, 0].map((i) => (
-          <g key={i} transform={`translate(0 ${i * 17 - 7})`}>
+          <g
+            key={i}
+            transform={`translate(${[0, -4, 3, -1][i]} ${i * 18 - 7})`}
+          >
             <g className="stratum">
               <path
-                d="M21 49 L21 56 Q21 59 25 61 L76 84 Q83 87 89 84 L138 55 Q141 53 141 50 L141 44 Z"
+                d="M21 51 L21 59 L45 73 L76 86 L89 84 L127 64 L141 51 L141 43 Z"
                 fill={`url(#${id}wall)`}
               />
               <path
@@ -84,14 +88,14 @@ export const CliffCore = memo(function CliffCore({
                 strokeWidth=".8"
               />
               {i === 0 &&
-                [0.84, 0.68, 0.52, 0.36].map((size) => (
+                [0.87, 0.74, 0.61, 0.48, 0.35, 0.22].map((size) => (
                   <path
                     key={size}
                     d={plane}
-                    transform={`translate(81 48) scale(${size}) translate(-81 -48)`}
+                    transform={`translate(92 44) scale(${size}) translate(-92 -44)`}
                     fill="none"
                     stroke="#f6fcff"
-                    strokeWidth="1.3"
+                    strokeWidth="1.1"
                   />
                 ))}
             </g>

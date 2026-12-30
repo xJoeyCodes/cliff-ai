@@ -1209,7 +1209,7 @@
 }
 .customerNext button:first-of-type {
   background: var(--primary);
-  color: var(--primary-foreground);
+  color: var(--background);
 }
 .customerNext button:first-of-type:hover {
   background: var(--foreground);
@@ -1244,5 +1244,194 @@
   .portal .customerNext :is(a, button) {
     padding: 8px;
     min-height: 36px;
+  }
+}
+
+.draftForm #body-help {
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: -8px;
+}
+.draftForm .draftActions .btn:first-child {
+  color: var(--muted-foreground);
+}
+.draftForm .draftActions .btn.primary {
+  color: var(--background);
+}
+.portal .draftForm textarea {
+  resize: vertical;
+}
+.requestPreview {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.draftForm .draftActions .btn:focus-visible {
+  outline-offset: 3px;
+}
+
+.requestRow .replyPrompt {
+  color: var(--primary);
+  font-weight: 540;
+  font-size: 12px;
+}
+
+/* Candidate IDs are always the saved server binding, never the browser buffer. */
+.candidateChecks,
+.testLedger,
+.identityPanel,
+.editComparison,
+.exactChange {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.candidateChecks {
+  margin-block: 9px 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+.candidateChecks > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px 12px;
+  align-items: center;
+  padding: 12px 14px;
+  flex-wrap: wrap;
+}
+.candidateChecks > div:first-child,
+.candidateChecks > p,
+.candidateChecks > button {
+  grid-column: 1/-1;
+}
+.candidateChecks > div:first-child {
+  font-size: 14px;
+  background: var(--sidebar);
+  border-radius: 11px 11px 0 0;
+}
+.candidateChecks > div:first-child span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.candidateChecks > div:nth-child(3) {
+  border-left: 1px solid var(--border);
+}
+.candidateChecks > p,
+.candidateChecks > button {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+.candidateChecks code,
+.exactChange code {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+}
+.candidateChecks [data-result="Passed"] {
+  color: var(--success);
+}
+.candidateChecks [data-result="Failed"] {
+  color: var(--destructive);
+}
+.inspectPair {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  align-items: start;
+}
+.testLedger summary,
+.identityPanel summary {
+  cursor: pointer;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 520;
+}
+.testLedger[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+.testLedger > :not(summary) {
+  padding: 12px;
+  max-width: 100%;
+  overflow: auto;
+}
+.identityPanel {
+  margin-top: 18px;
+}
+.identityPanel > div {
+  padding: 12px 14px;
+}
+.inspectPair .patch {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 0;
+}
+.inspectPair .codeScroll {
+  max-height: 46dvh;
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
+.editComparison {
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  background: var(--sidebar);
+}
+.editComparison [role="status"] {
+  color: var(--primary);
+  grid-column: 1/-1;
+  font-weight: 540;
+}
+.editComparison > :is(div, label) {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.editComparison pre {
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editComparison textarea {
+  min-height: 76px;
+  background: var(--background);
+}
+.exactChange {
+  display: grid;
+  gap: 3px;
+  margin-block: 12px;
+  padding: 12px;
+  background: var(--sidebar);
+}
+@media (min-width: 1200px) {
+  .inspectPair {
+    grid-template-columns: minmax(0, 1.9fr) minmax(185px, 1fr);
+  }
+  .editComparison {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .editComparison textarea {
+    font-size: 16px;
+  }
+  .candidateChecks > div {
+    padding: 9px 11px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .inspectPair .patch label {
+    min-width: 0;
+  }
+  .inspectPair .patch select {
+    max-width: 100%;
   }
 }

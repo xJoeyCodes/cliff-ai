@@ -137,7 +137,27 @@ async function openReview(
       },
     },
     [url + "/evidence"]: { tools: [observation], artifacts: [] },
-    [url + "/tests"]: [{ position: 0, observation }],
+    [url + "/tests"]: [
+      { position: 0, observation },
+      ...["run_regression_test", "run_existing_tests"].map((operation, i) => ({
+        position: i + 1,
+        observation: {
+          operation,
+          exit_code: 0,
+          classification: "ok",
+          output: "Synthetic output",
+          candidate: "1".repeat(64),
+        },
+      })),
+      {
+        position: 3,
+        observation: {
+          ...observation,
+          operation: "run_regression_test",
+          candidate: "a".repeat(64),
+        },
+      },
+    ],
   };
   const proposal = responses[url + "/review"] as {
     stage: string;
@@ -184,6 +204,7 @@ test("engineer views evidence in an explicitly simulated case", async ({
   const { ticket, observation } = await openReview(page);
   await expect(page.getByText("Simulated execution")).toBeVisible();
   await expect(page.getByText(ticket.description)).toBeVisible();
+  await page.locator(".identityPanel summary").click();
   await expect(page.getByText("Evidence proof")).toBeVisible();
   if (process.env.CLIFF_VISUAL_TEST) {
     await page.screenshot({ path: "../../.venv/inspection.png" });
@@ -275,6 +296,10 @@ test("GET-only fixtures exercise mobile review, release focus and terminal statu
   };
   await page.setViewportSize({ width: 375, height: 720 });
   await page.getByRole("button", { name: /inspect exact diff/i }).click();
+  await expect(
+    page.locator(".candidateChecks [data-result=Passed]"),
+  ).toHaveCount(2);
+  await expect(page.locator(".testLedger summary")).toBeVisible();
   for (const name of [
     "Reject repair",
     "Approve repair",
@@ -372,6 +397,11 @@ test("engineer checks a scoped draft before requesting a separate run", async ({
   const field = page.getByRole("textbox", { name: /Edit line 2/ });
   await expect(field).toHaveValue("    proposed");
   await field.fill("    engineer_change");
+  await expect(page.locator(".editComparison")).toContainText(/Unsaved draft/i);
+  await expect(page.locator(".editComparison pre")).toHaveText("proposed");
+  await expect(
+    page.getByRole("button", { name: "Approve repair" }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Candidate source" }),
   ).toContainText("engineer_change");

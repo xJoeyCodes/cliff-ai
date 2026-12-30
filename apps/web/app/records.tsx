@@ -880,6 +880,86 @@ function TicketView({ id }: { id: string }) {
     </Result>
   );
 }
+
+function CandidateChecks({
+  id,
+  revision,
+  simulated,
+  verified,
+  stage,
+}: {
+  id: string;
+  revision: string;
+  simulated: boolean;
+  verified: boolean;
+  stage: string;
+}) {
+  const testsForRun = useRecord(
+    "investigations/" + id + "/tests",
+    tests,
+    true,
+    true,
+  );
+  const bound = testsForRun.data
+    ?.map((row) => row.observation)
+    .filter((event) => event.candidate === revision);
+  const cases = [
+    ["Regression", "run_regression_test"],
+    ["Existing suite", "run_existing_tests"],
+  ];
+  return (
+    <section className="candidateChecks" aria-label="Candidate checks">
+      <div>
+        <strong>
+          Candidate <code title={revision}>{revision.slice(0, 10)}</code>
+        </strong>
+        <span>
+          {simulated
+            ? "Simulation"
+            : verified
+              ? "Evidence verified"
+              : "Checks incomplete"}
+        </span>
+      </div>
+      {testsForRun.isError ? (
+        <button onClick={() => testsForRun.refetch()}>
+          Retry loading checks
+        </button>
+      ) : (
+        cases.map(([name, operation]) => {
+          const event = bound?.findLast(
+            (event) => event.operation === operation,
+          );
+          const result = testsForRun.isPending
+            ? "Loading"
+            : !event
+              ? "No result"
+              : event.exit_code === 0 && event.classification === "ok"
+                ? "Passed"
+                : event.classification === "assertion_failed" ||
+                    event.classification === "test_failed"
+                  ? "Failed"
+                  : "Check output";
+          return (
+            <div key={operation}>
+              <span>{name}</span>
+              <strong data-result={result}>{result}</strong>
+            </div>
+          );
+        })
+      )}
+      <p>
+        {simulated
+          ? "Simulation only. Approval is unavailable."
+          : stage === "approved"
+            ? "Approved. Release requires a separate decision."
+            : stage === pending
+              ? "Inspect the diff and checks below. Approving this revision leaves Mercury unchanged."
+              : pretty(stage)}
+      </p>
+    </section>
+  );
+}
 function ReviewView({
   id,
   simulated,
@@ -950,6 +1030,13 @@ function ReviewView({
                   <p className="mt-2 text-muted">Risk · {edit.risk}</p>
                 </div>
               ))}
+              <CandidateChecks
+                id={id}
+                revision={change.revision}
+                verified={verified}
+                stage={value.stage}
+                simulated={simulated !== false || report.execution !== "live"}
+              />
               <div className="justify-self-start">
                 <ReviewControls
                   expanded={expanded}
@@ -975,9 +1062,35 @@ function ReviewView({
               )}
               {expanded && (
                 <>
-                  <Patch diff={change.diff} />
+                  <div className="inspectPair">
+                    <div className="min-w-0">
+                      <Patch diff={change.diff} />
+                    </div>
+                    <details className="testLedger" open>
+                      <summary>
+                        Validation output ({report.validation?.length ?? 0})
+                      </summary>
+                      {report.validation?.length ? (
+                        report.validation.map((ref) => (
+                          <Output
+                            key={ref.id}
+                            title={"#" + ref.id + " / " + pretty(ref.tool)}
+                          >
+                            {ref.result ?? "No output"}
+                          </Output>
+                        ))
+                      ) : (
+                        <p>No recorded output for this attempt.</p>
+                      )}
+                    </details>
+                  </div>
                   <RevisionEditor
-                    key={change.proof}
+                    key={[
+                      change.proof,
+                      change.digest,
+                      change.revision,
+                      change.baseline,
+                    ].join(":")}
                     id={id}
                     binding={change}
                     setEditing={setEditing}
@@ -993,38 +1106,30 @@ function ReviewView({
                 </>
               )}
             </Section>
-            {report.validation?.length ? (
-              <Section title="Candidate validation">
-                {report.validation.map((ref) => (
-                  <Output
-                    key={ref.id}
-                    title={"#" + ref.id + " / " + pretty(ref.tool)}
-                  >
-                    {ref.result ?? "No output"}
-                  </Output>
-                ))}
-              </Section>
-            ) : null}
-            <Section title="Change identity">
-              <p>
-                {verified ? "Evidence verified" : "Review checks incomplete"}
-              </p>
-              <dl className="grid min-w-0 gap-4">
-                {Object.entries({
-                  Baseline: change.baseline,
-                  Candidate: change.revision,
-                  "Patch digest": change.digest,
-                  "Evidence proof": change.proof,
-                }).map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-muted text-[13px]">{label}</dt>
-                    <dd className="mt-1 break-all font-mono text-[13px]">
-                      {value || "Unavailable"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </Section>
+
+            <details className="identityPanel">
+              <summary>Full revision and evidence IDs</summary>
+              <div className="py-4">
+                <p>
+                  {verified ? "Evidence verified" : "Review checks incomplete"}
+                </p>
+                <dl className="grid min-w-0 gap-4">
+                  {Object.entries({
+                    Baseline: change.baseline,
+                    Candidate: change.revision,
+                    "Patch digest": change.digest,
+                    "Evidence proof": change.proof,
+                  }).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-muted text-[13px]">{label}</dt>
+                      <dd className="mt-1 break-all font-mono text-[13px]">
+                        {value || "Unavailable"}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </details>
             {editing ? (
               <p role="status">
                 Close the editor to review the saved candidate or test your

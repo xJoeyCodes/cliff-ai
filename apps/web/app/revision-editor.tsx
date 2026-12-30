@@ -100,22 +100,34 @@ export function RevisionEditor({
             </div>
             {editable && (
               <>
-                <label className="grid gap-2">
-                  Edit line {index + 1}
-                  <textarea
-                    className="w-full rounded-lg border border-border bg-transparent p-3 font-mono text-[13px]"
-                    rows={2}
-                    maxLength={240}
-                    spellCheck={false}
-                    value={line}
-                    disabled={busy}
-                    onChange={(e) => {
-                      write(e.target.value);
-                      ask(false);
-                      submit.reset();
-                    }}
-                  />
-                </label>
+                <div className="editComparison">
+                  <p role="status">
+                    {line === original
+                      ? "Saved candidate"
+                      : "Unsaved draft / checks apply to saved code"}{" "}
+                    &middot; {binding.revision.slice(0, 10)}
+                  </p>
+                  <div>
+                    <span>Saved line</span>
+                    <pre>{original}</pre>
+                  </div>
+                  <label className="grid gap-2">
+                    Edit line {index + 1}
+                    <textarea
+                      className="w-full rounded-lg border border-border bg-transparent p-3 font-mono text-[13px]"
+                      rows={2}
+                      maxLength={240}
+                      spellCheck={false}
+                      value={line}
+                      disabled={busy}
+                      onChange={(e) => {
+                        write(e.target.value);
+                        ask(false);
+                        submit.reset();
+                      }}
+                    />
+                  </label>
+                </div>
                 <p className="text-muted">
                   Keep indentation. Only this line is editable in the current
                   Mercury scope. Cliff checks the original failing case, your

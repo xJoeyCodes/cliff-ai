@@ -1,5 +1,5 @@
 "use client";
-import { useState, FormEvent, useEffect } from "react";
+import { useRef, useState, FormEvent, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
@@ -160,37 +160,55 @@ function Draft({
   back: () => void;
 }) {
   const [choice, choose] = useState(choices[0]);
+  const optional = useRef<Record<string, Record<string, string>>>({});
+  const expectedField = ["problem", "feature"].includes(choice.type);
   const [subject, name] = useState("");
   const [parts, fill] = useState<Record<string, string>>({});
+  const heading = useRef<HTMLHeadingElement>(null);
   const [step, next] = useState(0);
   const save = useMutation({
     mutationFn: (value: object) =>
       call(threads, z.object({ id: z.string() }), "", value),
     onSuccess: ({ id }) => sent(id),
   });
+  function switchStep(to: number) {
+    next(to);
+    requestAnimationFrame(() => {
+      heading.current?.focus();
+      heading.current?.scrollIntoView({ block: "nearest" });
+    });
+  }
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (step === 0) {
-      next(1);
-      return;
-    }
-    if (!save.isPending) save.mutate({ subject, kind: choice.type, ...parts });
+    if (subject.trim().length < 2 || !parts.body?.trim()) return;
+    if (!save.isPending)
+      save.mutate({
+        subject: subject.trim(),
+        kind: choice.type,
+        body: parts.body.trim(),
+        ...(expectedField && parts.expected?.trim()
+          ? { expected: parts.expected.trim() }
+          : {}),
+        ...(parts.context?.trim() ? { context: parts.context.trim() } : {}),
+      });
   }
   return (
     <form onSubmit={submit} className="draftForm">
       <button
         type="button"
         className="deskBack"
-        onClick={() => (step ? next(0) : back())}
+        onClick={() => (step ? switchStep(0) : back())}
       >
         <ArrowLeft />
-        {step ? "Edit report" : "All requests"}
+        {step ? "Edit request" : "My requests"}
       </button>
-      <h1>{step ? "Add a little context" : "How can we help?"}</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        {step ? "Add details" : "How can we help?"}
+      </h1>
       <p className="text-muted">
         {step
           ? "These details are optional. You can also reply after sending."
-          : "Your request goes to the Mercury engineering team."}
+          : "Describe it once. Mercury engineering will reply here."}
       </p>
       {!step ? (
         <>
@@ -205,7 +223,11 @@ function Draft({
                 onClick={() => {
                   if (c !== choice) {
                     choose(c);
-                    fill({});
+                    optional.current[choice.type] = parts;
+                    fill({
+                      ...optional.current[c.type],
+                      body: parts.body ?? "",
+                    });
                   }
                 }}
               >
@@ -222,6 +244,7 @@ function Draft({
               minLength={2}
               required
               maxLength={120}
+              autoComplete="off"
               value={subject}
               onChange={(e) => name(e.target.value)}
               placeholder={choice.example}
@@ -229,31 +252,51 @@ function Draft({
             />
           </label>
           <small id="subject-help" className="text-muted">
-            Name the action and outcome, e.g. &ldquo;Saved address fails at
-            checkout&rdquo;. Your username appears automatically.
+            {choice.type === "problem"
+              ? "Mention the action and what went wrong."
+              : choice.type === "feature"
+                ? "Name the task you want to do."
+                : choice.type === "question"
+                  ? "Write your question in a few words."
+                  : "Name the part of Mercury you used."}{" "}
+            Your name is included automatically.
           </small>
           <label>
-            {choice.label}
+            {choice.type === "question"
+              ? "What have you tried so far?"
+              : choice.type === "feature"
+                ? "How would you use this?"
+                : choice.label}
             <textarea
               name="body"
               required
               maxLength={2400}
               rows={4}
-              placeholder={choice.guide}
+              placeholder={
+                choice.type === "question"
+                  ? "Tell us what you are trying to do or where you got stuck."
+                  : choice.guide
+              }
+              aria-describedby="body-help"
               value={parts.body ?? ""}
               onChange={(e) => fill({ ...parts, body: e.target.value })}
             />
           </label>
+          <small className="text-muted" id="body-help">
+            {step
+              ? ""
+              : "Send now, or add optional details. You can also reply later."}
+          </small>
         </>
       ) : (
         <>
-          <div className="requestPreview">
+          <div className="requestPreview" aria-label="Request preview">
             <span>{choice.title}</span>
             <strong>{subject}</strong>
-            <p>{parts.body}</p>
+            <p className="whitespace-pre-wrap break-words">{parts.body}</p>
           </div>
           {[
-            ["expected", choice.help],
+            ...(expectedField ? [["expected", choice.help]] : []),
             ["context", choice.extra],
           ].map(([k, v]) => (
             <label key={k}>
@@ -270,16 +313,32 @@ function Draft({
       )}
       {save.error && <p role="alert">{errors(save.error)}</p>}
       <div className="draftfoot">
-        <span>Keep passwords and personal information out of messages.</span>
-        <button
-          className="btn primary"
-          disabled={
-            save.isPending || subject.trim().length < 2 || !parts.body?.trim()
-          }
-        >
-          {save.isPending ? "Sending…" : step ? "Send request" : "Continue"}{" "}
-          <ArrowUpRight />
-        </button>
+        <span>Leave out passwords and personal details.</span>
+        <div className="draftActions">
+          {!step && (
+            <button
+              type="button"
+              className="btn"
+              disabled={
+                save.isPending ||
+                subject.trim().length < 2 ||
+                !parts.body?.trim()
+              }
+              aria-label="Add details"
+              onClick={() => switchStep(1)}
+            >
+              Add details <span className="text-muted">(optional)</span>
+            </button>
+          )}
+          <button
+            className="btn primary"
+            disabled={
+              save.isPending || subject.trim().length < 2 || !parts.body?.trim()
+            }
+          >
+            {save.isPending ? "Sending..." : "Send request"} <ArrowUpRight />
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -442,6 +501,11 @@ export default function Mercury() {
                   <time>{time(r.updated)}</time>
                 </div>
                 <strong>{r.subject}</strong>
+                {(r.can_confirm || r.status === "waiting") && (
+                  <span className="responseNeeded">
+                    {r.can_confirm ? "Try the fix" : "Your reply is needed"}
+                  </span>
+                )}
                 <p className="truncate">
                   {r.sender === "customer" ? "You: " : "Team: "}
                   {r.last}
@@ -463,7 +527,9 @@ export default function Mercury() {
                 back={close}
                 sent={(key) => {
                   show(key);
-                  inform("Your request was sent to Mercury.");
+                  inform(
+                    "Sent. You can return to this conversation under My requests.",
+                  );
                   me.refetch();
                 }}
               />
@@ -473,9 +539,11 @@ export default function Mercury() {
                   <ArrowLeft />
                   My requests
                 </button>
-                <p className="text-accent" role="status">
-                  {msg}
-                </p>
+                {msg && (
+                  <p className="text-accent" role="status">
+                    {msg}
+                  </p>
+                )}
                 <Conversation key={active} id={active} />
               </>
             ) : (

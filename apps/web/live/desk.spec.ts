@@ -30,7 +30,17 @@ test("Mercury customer and team share a feature discussion", async ({
     await customer
       .locator("[name=body]")
       .fill("Can I download my orders as a spreadsheet?");
-    await button("Continue").click();
+    await expect(button("Send request")).toBeEnabled();
+    await button("Add details").click();
+    await customer.locator("textarea").last().fill("In order history");
+    await button("Edit request").click();
+    await expect(customer.locator("[name=body]")).toHaveValue(
+      "Can I download my orders as a spreadsheet?",
+    );
+    await button("Add details").click();
+    await expect(customer.locator("textarea").last()).toHaveValue(
+      "In order history",
+    );
     await button("Send request").click();
     await expect(customer.locator(".replybox")).toBeVisible({ timeout: 15000 });
     await page.goto("/inbox");

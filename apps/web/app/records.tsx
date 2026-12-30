@@ -173,6 +173,15 @@ function relativeDate(value: string) {
     month: "short",
   });
 }
+function mailboxState(m: import("./conversation").Summary) {
+  if (["resolved", "declined"].includes(m.status)) return "Closed";
+  if (m.status === "waiting") return "Waiting on customer";
+  if (m.sender === "customer") return "Needs reply";
+  if (m.can_confirm) return "Awaiting confirmation";
+  if (m.progress) return m.progress;
+  if (["proposed", "deferred"].includes(m.status)) return "Planning";
+  return "Team replied";
+}
 function Mailbox({ selected }: { selected?: string }) {
   const [initial] = useState(savedInbox);
   const [search, find] = useState(initial.search);
@@ -273,7 +282,9 @@ function Mailbox({ selected }: { selected?: string }) {
         >
           <option value="">All tickets</option>
           <option value="unread">Unread</option>
-          <option value="customer">Needs a reply</option>
+          <option value="customer">Needs reply</option>
+          <option value="waiting">Waiting on customer</option>
+          <option value="engineering">Engineering work</option>
           <option value="feature">Feature requests</option>
           <option value="problem">Problems</option>
           <option value="question">Questions</option>
@@ -293,9 +304,12 @@ function Mailbox({ selected }: { selected?: string }) {
                   (seen[t.id] !== m.sequence || selected === t.id)
                 );
               if (category === "customer")
+                return m && mailboxState(m) === "Needs reply";
+              if (category === "waiting") return m?.status === "waiting";
+              if (category === "engineering")
                 return (
-                  m?.sender === "customer" &&
-                  !["declined", "resolved"].includes(m.status)
+                  !!m?.progress &&
+                  !["resolved", "declined", "waiting"].includes(m.status)
                 );
               return m?.kind === category || m?.status === category;
             })
@@ -345,8 +359,16 @@ function Mailbox({ selected }: { selected?: string }) {
                       <div className="min-w-0">
                         <div className="fromLine">
                           <span className="block truncate">{m.author}</span>
+                          <span
+                            className="mailStage"
+                            data-reply={
+                              mailboxState(m) === "Needs reply" || undefined
+                            }
+                          >
+                            {mailboxState(m)}
+                          </span>
                         </div>
-                        <strong className="truncate block text-[15px]">
+                        <strong className="block truncate text-sm">
                           {m.subject}
                         </strong>
                         <p className="truncate text-muted">
@@ -671,13 +693,23 @@ function Work({
     <div className="runStrip">
       <div className="runAction">
         <span>
-          {decision || working || launch || review || revisable
-            ? "Engineering"
-            : waiting || (done && thread.can_confirm)
-              ? "Customer"
-              : "Next"}
+          {waiting || (done && thread.can_confirm) ? "Customer" : "Next"}
         </span>
-        {!decision && !closed && !waiting && run && !launch ? (
+        {decision ? (
+          <button
+            onClick={(e) => {
+              const menu = e.currentTarget
+                .closest("header")
+                ?.querySelector("details");
+              if (menu) {
+                menu.open = true;
+                menu.querySelector("button")?.focus();
+              }
+            }}
+          >
+            Decide on request
+          </button>
+        ) : !closed && !waiting && run && !launch ? (
           done ? (
             <strong>{next}</strong>
           ) : (review || revisable) && !engineer ? (
@@ -697,6 +729,7 @@ function Work({
           <strong>{next}</strong>
         )}
         <button
+          type="button"
           className="workToggle"
           aria-expanded={show}
           onClick={() => expand(!show)}
@@ -705,18 +738,20 @@ function Work({
         </button>
       </div>
       {run && (
-        <div className="latestRun">
+        <div className="latestRun" aria-label="Latest checks">
           <Link href={"/investigations/" + run.id}>
             {run.scope} / {pretty(run.state)}
           </Link>
           {checks.isError && <span>Check results unavailable</span>}
           {regression && (
-            <span>
+            <span data-check={regression.exit_code === 0 ? "passed" : "failed"}>
               Regression {regression.exit_code === 0 ? "passed" : "failed"}
             </span>
           )}
           {suite && (
-            <span>Suite {suite.exit_code === 0 ? "passed" : "failed"}</span>
+            <span data-check={suite.exit_code === 0 ? "passed" : "failed"}>
+              Suite {suite.exit_code === 0 ? "passed" : "failed"}
+            </span>
           )}
           {state === "approved" && <span>Release requires an engineer</span>}
           {done && engineer && (
@@ -797,9 +832,11 @@ function TicketView({ id }: { id: string }) {
           {item.conversation ? (
             <>
               <div className="teamCase">
-                <Work key={id} item={item} thread={item.conversation} />
                 <div className="teamMail">
                   <Conversation
+                    context={
+                      <Work key={id} item={item} thread={item.conversation!} />
+                    }
                     team
                     key={id}
                     id={id}

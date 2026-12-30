@@ -299,10 +299,12 @@ function Composer({
   );
 }
 const guidance: Record<string, string> = {
+  accepted:
+    "Your idea is on the planning list. The team will let you know if work starts.",
   proposed: "Engineering will decide whether to plan this request.",
   deferred: "The team has deferred this request. You can still add context.",
   declined: "The team declined this request. See their decision below.",
-  waiting: "Your turn. Reply with the details the team requested.",
+  waiting: "Your turn. Reply with the details Mercury asked for.",
   resolved: "Closed. Reply here if you need more help.",
 };
 function CustomerUpdate({ item }: { item: z.infer<typeof history> }) {
@@ -323,19 +325,28 @@ function CustomerUpdate({ item }: { item: z.infer<typeof history> }) {
   const released = item.progress === "Fix available";
   const verify = item.can_confirm;
   const instruction =
-    guidance[item.status] ??
+    (!item.progress ||
+    ["resolved", "waiting", "deferred", "declined", "proposed"].includes(
+      item.status,
+    )
+      ? guidance[item.status]
+      : undefined) ??
     (item.progress === "Reopened for engineering"
       ? "Mercury engineering will review your reply. Add any steps that still fail."
       : undefined) ??
     (released
       ? "The update is ready. Reply if you need help."
       : item.progress
-        ? "Engineering will post the next update here."
-        : "Your message is with Mercury engineering.");
+        ? "You can wait here or add more details. We will update this request."
+        : "Mercury engineering will reply here. You can add more details at any time.");
   return (
     <div className="customerNext" role="status">
       {verify ? (
         <>
+          {" "}
+          <p className="w-full">
+            Try the same steps in Mercury, then tell us how it went.
+          </p>
           <a
             href="/shop"
             target="_blank"
@@ -370,11 +381,13 @@ function CustomerUpdate({ item }: { item: z.infer<typeof history> }) {
 }
 
 export function Conversation({
+  context,
   ticketAction,
   id,
   team = false,
   onChange,
 }: {
+  context?: React.ReactNode;
   id: string;
   ticketAction?: React.ReactNode;
   team?: boolean;
@@ -393,7 +406,6 @@ export function Conversation({
   const item = log.data;
   const actor = useActor();
   const [mode, select] = useState("reply");
-  const header = useRef<HTMLElement>(null);
   const wrap = useRef<HTMLDivElement>(null),
     follow = useRef(true);
   const [missed, setMissed] = useState(false);
@@ -447,7 +459,7 @@ export function Conversation({
   };
   return (
     <section className="discussion" aria-label="Conversation">
-      <header ref={header}>
+      <header>
         {team && actor.data && actor.data.capability !== "preview" && (
           <Actions
             ticketAction={ticketAction}
@@ -455,40 +467,34 @@ export function Conversation({
             change={select}
           />
         )}
-        <div className="caseLabel">{labels[item.kind]}</div>
+        <div className="caseLabel">
+          {team ? (
+            <>
+              <b>{item.author}</b> /{" "}
+            </>
+          ) : null}
+          {labels[item.kind]}
+        </div>
         <h2>{item.subject}</h2>
-        {team &&
-          commands.includes("ask") &&
-          item.sender === "customer" &&
-          mode === "reply" && (
-            <button className="quickAsk" onClick={() => select("ask")}>
-              Ask for details
-            </button>
-          )}
-        {team && commands.includes("accept") && (
-          <button
-            className="quickAsk"
-            onClick={() => {
-              const el = header.current?.querySelector("details");
-              if (el) {
-                el.open = true;
-                el.querySelector("button")?.focus();
-              }
-            }}
-          >
-            Decide on request
-          </button>
-        )}
         <div className="switchline">
           <StatusLine item={item} />
+          {team &&
+            commands.includes("ask") &&
+            !context &&
+            item.sender === "customer" &&
+            mode === "reply" && (
+              <button className="quickAsk" onClick={() => select("ask")}>
+                Ask for details
+              </button>
+            )}
+
           {log.isError ? (
             <button onClick={() => log.refetch()}>
               <RotateCw size={13} /> Reconnect
             </button>
-          ) : (
-            <span>Updates automatically</span>
-          )}
+          ) : null}
         </div>
+        {team && context}
       </header>
       <div
         className="mailLog"

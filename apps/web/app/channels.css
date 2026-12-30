@@ -1007,3 +1007,242 @@
     padding-block: 5px;
   }
 }
+
+/* Keep the decision and latest checks together at the top of the thread. */
+.teamMail .discussion header {
+  padding: 0 0 12px;
+  flex: none;
+  max-height: 48dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.teamMail .discussion header:has(details[open]) {
+  overflow: visible;
+}
+.teamMail .discussion header h2 {
+  text-wrap: pretty;
+  letter-spacing: -0.025em;
+  font-size: clamp(18px, 1.55vw, 23px);
+  margin: 5px 38px 7px 0;
+  line-height: 1.27;
+  overflow-wrap: anywhere;
+}
+.caseLabel b {
+  font-weight: 550;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--foreground);
+}
+.teamMail .switchline {
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.teamMail .runStrip {
+  border: 0;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.runAction > span {
+  font-size: 12px;
+}
+.runAction .workToggle {
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+}
+.runAction :is(a, button):first-of-type:not(.workToggle) {
+  font-weight: 600;
+}
+.latestRun [data-check] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.latestRun [data-check]:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: var(--success, var(--primary));
+}
+.latestRun [data-check="failed"] {
+  color: var(--danger);
+}
+.latestRun [data-check="failed"]:before {
+  background: currentColor;
+}
+.teamMail .mailLog {
+  padding: 15px 4px 14px;
+  min-height: 115px;
+}
+.discussion .balloon {
+  line-height: 1.55;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.discussion .byline {
+  font-size: 12px;
+}
+.inboxScroll .fromLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  justify-content: space-between;
+}
+.fromLine > span:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.inboxScroll .fromLine .mailStage {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  max-width: 58%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.inboxScroll .fromLine .mailStage[data-reply] {
+  color: var(--primary);
+  font-weight: 550;
+}
+.records .inboxScroll .record.envelope {
+  padding-block: 13px;
+  transition: background-color 140ms ease;
+}
+.inboxScroll .record.envelope:is(:hover, :focus-visible) {
+  background: var(--sidebar);
+}
+.inboxScroll .record.envelope p {
+  max-width: 80ch;
+}
+.inboxScroll .record.envelope[aria-current="page"] {
+  box-shadow: inset 3px 0 var(--primary);
+}
+@media (max-width: 640px) {
+  .teamMail .runAction {
+    gap: 5px 10px;
+  }
+  .teamMail .discussion header {
+    padding-bottom: 7px;
+  }
+  .teamMail .discussion header h2 {
+    font-size: 18px;
+    margin-block: 3px 6px;
+  }
+  .teamMail .runStrip {
+    margin-top: 5px;
+  }
+  .teamMail .workbench {
+    max-height: 23dvh;
+    padding: 12px;
+  }
+  .teamMail .runAction .workToggle {
+    margin-left: auto;
+  }
+  .teamMail .discussion:has(details[open]) header {
+    overflow: visible;
+  }
+  .inboxScroll .inboxFilters input {
+    font-size: 16px;
+  }
+}
+
+.portal .draftForm {
+  max-width: 620px;
+  width: 100%;
+  margin-inline: auto;
+  gap: 16px;
+}
+.draftForm h1 {
+  font-size: clamp(22px, 2.2vw, 27px);
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+.draftForm #subject-help {
+  margin-top: -11px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.draftForm .requestPreview p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 10rem;
+  overflow: auto;
+}
+.draftForm .draftfoot {
+  display: grid;
+  gap: 12px;
+  justify-content: stretch;
+}
+.draftActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.draftActions button {
+  min-height: 40px;
+}
+.requestRow .responseNeeded {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--primary);
+  margin-block: 2px;
+}
+.requestRow strong {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.customerNext {
+  background: var(--sidebar);
+  border-radius: 12px;
+  padding: 10px 13px;
+  margin-block: 6px;
+  color: var(--foreground);
+  line-height: 1.5;
+}
+.customerNext button:first-of-type {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.customerNext button:first-of-type:hover {
+  background: var(--foreground);
+  color: var(--background);
+}
+@media (max-width: 600px) {
+  .draftForm .kindgrid {
+    gap: 7px;
+  }
+  .draftForm .kindOption {
+    padding: 10px;
+    min-height: 44px;
+  }
+  .draftActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .draftActions button {
+    height: auto;
+    white-space: normal;
+    padding: 9px;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .draftActions button:only-child {
+    grid-column: 1/-1;
+  }
+  .portal .customerNext {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .portal .customerNext :is(a, button) {
+    padding: 8px;
+    min-height: 36px;
+  }
+}

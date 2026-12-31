@@ -197,6 +197,9 @@
   overflow: hidden;
 }
 .landing .frame {
+  display: block;
+  width: 100%;
+  height: auto;
   transform: perspective(1300px) rotateY(var(--turn, 0deg));
   transition: transform 0.22s;
 }
@@ -471,7 +474,7 @@
     height: 64px;
     gap: 12px;
   }
-  .landing nav,
+  .landing header nav[aria-label],
   .landing .tree div {
     display: none;
   }
@@ -590,5 +593,57 @@
   .landing .frame,
   .landing .layers > div:first-child {
     transform: none;
+  }
+}
+
+.landing .panes .source pre {
+  white-space: pre;
+  overflow-x: auto;
+}
+.landing .panes .source code span {
+  white-space: pre;
+}
+.landing .frame .window {
+  width: 100%;
+  height: auto;
+}
+.landing .window b {
+  min-width: 0;
+}
+.landing .frame .panes {
+  width: 100%;
+}
+.landing .opening .pick > div {
+  max-width: 100vw;
+}
+@media (max-width: 760px) {
+  .landing .opening .pick > div {
+    width: 100%;
+  }
+  .landing .window b {
+    line-height: 1.35;
+  }
+  .landing .window small {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing header .solid {
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  .landing header > button {
+    margin-left: auto;
+  }
+  .landing .window small {
+    margin-left: 52px;
+  }
+  .landing .frame pre {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .landing .frame pre code > span {
+    white-space: pre;
   }
 }

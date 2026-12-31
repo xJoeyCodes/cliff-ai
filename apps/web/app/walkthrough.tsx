@@ -20,7 +20,7 @@ const scenes = [
   [
     "Customer report",
     MessagesSquare,
-    "A customer can see the postal code. Checkout cannot.",
+    "A customer can see the postal code. Checkout cannot read it.",
   ],
   [
     "Reproduce",
@@ -128,7 +128,9 @@ function Stage({ step, stop }: { step: number; stop: () => void }) {
           <p>Start isolated Mercury</p>
           <p>Add a Field notebook to the bag</p>
           <p>Select Studio and check out</p>
-          <pre>POST /checkout/studio{"\n"}Expected 200 · Received 422</pre>
+          <pre>
+            POST /checkout/studio{"\n"}Expected success (200) · Received 422
+          </pre>
           <strong className="bad">Regression failed / Saved address</strong>
         </div>
       </>
@@ -193,10 +195,10 @@ function Stage({ step, stop }: { step: number; stop: () => void }) {
   return (
     <>
       <div className="activity">
-        <b>Example results</b>
+        <b>Illustrative results</b>
         <p>Studio checkout</p>
         <div>
-          <span className="bad">Before → 422</span> ?{" "}
+          <span className="bad">Before → 422</span> &rarr;{" "}
           <span className="good">After → 200</span>
         </div>
         <p>Depot checkout / Passed</p>

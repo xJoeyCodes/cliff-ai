@@ -178,26 +178,25 @@ function Confirmation({
                 ? "Record approval for this exact diff and test evidence. Mercury stays on its current version."
                 : "Reject this proposal and close the review for this attempt?"}
           </p>
-          <div className="exactChange">
-            <strong>
-              {release ? "Release" : "Decision"} on revision{" "}
-              <code>{locked.revision.slice(0, 12)}</code>
-            </strong>
-            <p>
-              Patch <code>{locked.digest.slice(0, 12)}</code> &middot; Evidence{" "}
-              <code>{locked.proof.slice(0, 12)}</code>
-            </p>
-          </div>
-          <dl>
-            {Object.entries(locked).map(([name, value]) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>
-                  <code>{value}</code>
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <details className="exactChange">
+            <summary>
+              <span>
+                {release ? "Release" : "Decision"} on revision{" "}
+                <code>{locked.revision.slice(0, 12)}</code>
+              </span>
+              <span>Full identifiers</span>
+            </summary>
+            <dl>
+              {Object.entries(locked).map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>
+                    <code>{value}</code>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
           {!release && (
             <label>
               Decision comment (optional)

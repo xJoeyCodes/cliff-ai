@@ -1435,3 +1435,135 @@
     max-width: 100%;
   }
 }
+
+.inboxScroll .inboxFilters .resetInbox {
+  min-height: 38px;
+  font-size: 13px;
+  padding: 6px;
+  color: var(--primary);
+}
+.inboxScroll .inboxFilters .resetInbox:hover {
+  text-decoration: underline;
+}
+.inboxScroll .inboxFilters input[type="search"] {
+  min-height: 36px;
+}
+.inboxScroll .inboxFilters select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+  min-height: 38px;
+}
+.threadView,
+.teamCase,
+.mailSplit > aside {
+  min-width: 0;
+}
+.runStrip .workbench {
+  overscroll-behavior: contain;
+}
+@media (max-width: 640px) {
+  .records.withDesk.hasThread > header:first-child h1 {
+    font-size: 18px;
+  }
+  .records.withDesk.hasThread > header:first-child {
+    margin-bottom: 6px;
+  }
+  .records.withDesk.hasThread {
+    padding: 10px 14px 12px;
+  }
+  .teamCase {
+    height: calc(100dvh - 180px);
+    min-height: min(390px, calc(100dvh - 115px));
+  }
+  .teamMail .discussion header {
+    max-height: 40dvh;
+  }
+  .teamMail .runAction .workToggle {
+    margin-left: auto;
+  }
+  .backInbox,
+  .deskBack {
+    min-height: 40px;
+    align-items: center;
+  }
+  .portal input,
+  .portal textarea,
+  .inboxFilters select {
+    font-size: 16px;
+  }
+  .discussion .replybox textarea {
+    font-size: 16px;
+  }
+}
+
+.confirmChange .exactChange {
+  margin: 0;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--sidebar);
+  border-radius: 9px;
+}
+.exactChange summary {
+  list-style: revert;
+  display: list-item;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  line-height: 1.5;
+  font-size: 13px;
+  min-height: 38px;
+}
+.exactChange summary span:first-child {
+  font-weight: 550;
+}
+.exactChange summary span:last-child {
+  color: var(--muted-foreground);
+  float: right;
+  font-size: 12px;
+}
+.exactChange[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+.confirmChange .exactChange dl {
+  display: grid;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  padding: 10px 12px;
+  gap: 9px;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.confirmChange .exactChange dl div {
+  min-width: 0;
+}
+.confirmChange .exactChange dd {
+  margin: 0;
+  min-width: 0;
+}
+.confirmChange .exactChange code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+@media (max-width: 550px) {
+  .confirmChange .exactChange summary {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .confirmChange .exactChange summary span:last-child {
+    float: none;
+    display: block;
+    margin-left: 15px;
+  }
+  .confirmChange .exactChange[open] dl {
+    max-height: 25svh;
+    overflow: auto;
+  }
+  .confirmChange input[type="checkbox"] {
+    accent-color: var(--primary);
+  }
+}

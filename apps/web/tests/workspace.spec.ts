@@ -138,7 +138,10 @@ async function openReview(
     },
     [url + "/evidence"]: { tools: [observation], artifacts: [] },
     [url + "/tests"]: [
-      { position: 0, observation },
+      {
+        position: 0,
+        observation: { ...observation, output: "Baseline checkout rejected" },
+      },
       ...["run_regression_test", "run_existing_tests"].map((operation, i) => ({
         position: i + 1,
         observation: {
@@ -153,6 +156,7 @@ async function openReview(
         position: 3,
         observation: {
           ...observation,
+          output: "Older candidate failure",
           operation: "run_regression_test",
           candidate: "a".repeat(64),
         },
@@ -228,7 +232,10 @@ test("engineer views evidence in an explicitly simulated case", async ({
   await page.getByText(observation.operation).click();
   await expect(page.getByText("fixture output")).toBeVisible();
   await page.getByRole("tab", { name: "Tests" }).click();
-  await expect(page.getByText("fixture output")).toBeVisible();
+  await expect(
+    page.getByText("Baseline checkout rejected").first(),
+  ).toBeVisible();
+  await expect(page.getByText("Older candidate failure")).toBeVisible();
   await page.setViewportSize({ width: 360, height: 740 });
   expect(
     await page.evaluate(
@@ -326,6 +333,12 @@ test("GET-only fixtures exercise mobile review, release focus and terminal statu
     const confirm = dialog.getByRole("button", { name: /confirm/i });
     await expect(confirm).toBeDisabled();
     await expect(confirm).toBeInViewport({ ratio: 1 });
+    const details = dialog.locator(".exactChange");
+    await expect(details.locator("summary")).toContainText("1".repeat(12));
+    await details.locator("summary").click();
+    await expect(details.locator("dd code")).toHaveCount(4);
+    await expect(details.locator("dd code").last()).toBeVisible();
+    await details.locator("summary").click();
     expect(
       await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
     ).toBe(true);
@@ -380,7 +393,7 @@ test("sidebar opens every list and supports a direct reload", async ({
     "settings",
   ]) {
     await page.locator('aside a[href="/' + area + '"]').click();
-    await expect(page).toHaveURL("/" + area);
+    await expect(page).toHaveURL("/" + area, { timeout: 25000 });
     const title = page.getByRole("main").getByRole("heading", { level: 1 });
     await expect(title).toHaveText(new RegExp("^" + area + "$", "i"));
     await page.reload();

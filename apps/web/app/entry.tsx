@@ -67,7 +67,7 @@ export function Watch() {
         window.dispatchEvent(new Event("cliff-watch"));
       }}
     >
-      <Play /> Watch the investigation
+      <Play /> Watch Cliff work
     </button>
   );
 }

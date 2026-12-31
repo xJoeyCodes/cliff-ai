@@ -11,8 +11,10 @@ import { ThemeButton } from "./workspace";
 import { Demo, Watch, Landscape } from "./entry";
 import { Walkthrough } from "./walkthrough";
 import "./landing.css";
+import "./split.css";
+import { CliffCore } from "./core";
 export const metadata = {
-  title: "cliff. | From customer report to reviewed fix",
+  title: "Meet Cliff | The autonomous product engineer",
   description:
     "Explore a Mercury checkout investigation in Cliff, from a support conversation to an engineer-reviewed patch.",
 };
@@ -38,15 +40,23 @@ export default function Entry() {
       <main>
         <section className="opening">
           <Landscape />
+          <div className="strata" aria-hidden="true">
+            <div className="strataDrawing">
+              <i />
+              <i />
+              <i />
+              <i />
+              <CliffCore />
+            </div>
+          </div>
           <h1>
-            From customer report
-            <br />
-            to reviewed fix<span>.</span>
+            Meet Cliff, the autonomous product engineer for modern software
+            teams<span>.</span>
           </h1>
           <p>
-            Cliff investigates bugs in an isolated copy of your app. It
-            reproduces the issue, proposes a code change and shows your
-            engineers the evidence before they decide what ships.
+            A customer tells you checkout is broken. Cliff reproduces the bug in
+            an isolated copy of your app, proposes a fix and shows your
+            engineers what changed. Your team decides what ships.
           </p>
           <div className="actions">
             <Demo />
@@ -57,7 +67,7 @@ export default function Entry() {
         <section className="spread">
           <div>
             <small>For customers</small>
-            <h2>Stay with the same conversation.</h2>
+            <h2>Tell the team once.</h2>
             <p>
               Report a bug, ask a question or suggest a feature. Talk directly
               to Mercury engineering and follow updates in the same thread. The
@@ -88,7 +98,7 @@ export default function Entry() {
         <section className="spread" id="engineers">
           <div>
             <small>For engineers</small>
-            <h2>Review the evidence beside the code.</h2>
+            <h2>See why the change works.</h2>
             <p>
               Open Investigations from the inbox. Follow what Cliff tried, what
               it observed and how it tested the change.
@@ -137,11 +147,27 @@ export default function Entry() {
         </section>
         <section className="close">
           <h2>Try Cliff from both sides.</h2>
+          <p>
+            Open the two workspaces in separate tabs. Send a request from
+            Mercury, then find it in the engineering inbox and reply.
+          </p>
           <div className="actions">
-            <Link prefetch={false} className="solid" href="/mercury">
+            <Link
+              prefetch={false}
+              className="solid"
+              target="_blank"
+              rel="noopener"
+              href="/mercury"
+            >
               Open customer portal
             </Link>
-            <Link prefetch={false} className="outlined" href="/inbox">
+            <Link
+              prefetch={false}
+              className="outlined"
+              target="_blank"
+              rel="noopener"
+              href="/inbox"
+            >
               Open engineering inbox
             </Link>
           </div>

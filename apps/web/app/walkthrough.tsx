@@ -91,10 +91,7 @@ function Stage({ step, stop }: { step: number; stop: () => void }) {
           <strong>
             Sam Rivera <span>Customer</span>
           </strong>
-          <p>
-            Checkout says my postal code is missing. It is already saved in my
-            address, and I can see it on the checkout page.
-          </p>
+          <p>My postal code is right there. Why won’t checkout accept it?</p>
           <strong>
             Alex Chen <span>Mercury engineering</span>
           </strong>
@@ -290,7 +287,7 @@ export function Walkthrough() {
           <b>
             Mercury <span>/</span> Saved address rejected at checkout
           </b>
-          <small>Example investigation</small>
+          <small>Example investigation · Mercury</small>
         </div>
         <div className="panes" key={step}>
           <Stage step={step} stop={() => play(false)} />

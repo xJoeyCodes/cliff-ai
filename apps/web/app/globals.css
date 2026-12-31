@@ -350,3 +350,7 @@ select:focus-visible {
 }
 
 .demoStrip{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--border);padding:6px 12px;font-size:12px}.demoStrip :is(a,button){color:var(--primary);text-decoration:underline}.portal:has(.demoStrip){display:flex;flex-direction:column}@media(max-width:720px){.demoStrip span{display:none}}
+
+.repairDesk{max-width:1100px;margin-inline:auto;min-width:0}.reviewIntro,.openProposal{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-block:16px}.reviewIntro h2{font-size:23px}.reviewIntro a,.openProposal{color:var(--primary);font-weight:550}.reviewPatch{min-width:0;overflow-x:auto}.reviewPatch pre{white-space:pre}.repairDesk .source{max-width:100%}
+
+.repairDesk .reviewIntro .core{width:46px}.repairDesk .reviewIntro>div{flex:1;min-width:145px}.repairDesk .reviewIntro{border-color:var(--border)}.repairDesk .reviewPatch{padding-block:10px}.repairDesk .reviewPatch table{width:100%}.repairDesk .reviewPatch table td:last-child{white-space:pre;font-family:var(--font-geist-mono)}.repairDesk .reviewPatch tr:has(td:first-child){line-height:1.7}.repairDesk .reviewIntro a,.openProposal{text-decoration:underline;text-underline-offset:4px}

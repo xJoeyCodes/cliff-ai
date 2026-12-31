@@ -17,6 +17,8 @@ type Thread = {
   run?: string;
   decision?: "approve" | "reject";
   comment?: string;
+  line?: string;
+  version?: string;
   shipped?: boolean;
 };
 const now = () => new Date().toISOString();
@@ -102,9 +104,9 @@ function proposal(t: Thread) {
   const stage = investigation(t).state;
   const binding = {
     baseline: "0".repeat(40),
-    revision: "1".repeat(64),
-    digest: "2".repeat(64),
-    proof: "3".repeat(64),
+    revision: t.version ?? "1".repeat(64),
+    digest: t.version ?? "2".repeat(64),
+    proof: t.version ?? "3".repeat(64),
   };
   return {
     stage,
@@ -147,7 +149,10 @@ function proposal(t: Thread) {
     change: {
       ...binding,
       status: t.decision ? stage : "pending",
-      diff: '--- a/shop.py\n+++ b/shop.py\n@@ -94 +94 @@\n-        if not address.get("postal_code", "").isdigit():\n+        if not address.get("postal_code", address.get("postalCode", "")).isdigit():',
+      diff: '--- a/shop.py\n+++ b/shop.py\n@@ -94 +94 @@\n-        if not address.get("postal_code", "").isdigit():\n+        if not address.get("postal_code", address.get("postalCode", "")).isdigit():'.replace(
+        /\n\+[^\n]+$/,
+        (line) => (t.line ? "\n+" + t.line : line),
+      ),
     },
   };
 }
@@ -261,6 +266,8 @@ export async function demoFetch(url: string, options: RequestInit = {}) {
     if (part === "investigations" && write) {
       t.run = uid();
       delete t.decision;
+      delete t.line;
+      delete t.version;
       t.shipped = false;
       return save(investigation(t));
     }
@@ -283,9 +290,27 @@ export async function demoFetch(url: string, options: RequestInit = {}) {
     t.shipped = true;
     return save({ id });
   }
+  if (part === "demo-draft" && write) {
+    if (
+      t.decision ||
+      data.revision !== proposal(t).change.revision ||
+      typeof data.line !== "string" ||
+      !data.line.trim() ||
+      data.line.length > 240 ||
+      /[\r\n]/.test(data.line)
+    )
+      return Response.json({}, { status: 409 });
+    t.line = data.line;
+    t.version = uid() + uid();
+    return save({ id });
+  }
   if (part === "review") {
     if (write) {
-      if (t.decision || !["approve", "reject"].includes(data.decision))
+      if (
+        data.revision !== proposal(t).change.revision ||
+        t.decision ||
+        !["approve", "reject"].includes(data.decision)
+      )
         return Response.json({}, { status: 409 });
       t.decision = data.decision;
       t.comment = data.comment;
@@ -293,6 +318,7 @@ export async function demoFetch(url: string, options: RequestInit = {}) {
     }
     return Response.json(proposal(t));
   }
+  if (t.version && part === "tests") return Response.json([]);
   const tools = [
     "Saved address rejected: HTTP 422",
     "Studio checkout: HTTP 200",
@@ -308,6 +334,10 @@ export async function demoFetch(url: string, options: RequestInit = {}) {
     return Response.json(
       tools.map((observation, position) => ({ position, observation })),
     );
-  if (part === "evidence") return Response.json({ tools, artifacts: [] });
+  if (part === "evidence")
+    return Response.json({
+      tools: t.version ? tools.slice(0, 1) : tools,
+      artifacts: [],
+    });
   return Response.json([]);
 }

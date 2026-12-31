@@ -205,9 +205,10 @@ async function openReview(
 test("engineer views evidence in an explicitly simulated case", async ({
   page,
 }) => {
-  const { ticket, observation } = await openReview(page);
+  const { ticket, observation, id } = await openReview(page);
   await expect(page.getByText("Simulated execution")).toBeVisible();
   await expect(page.getByText(ticket.description)).toBeVisible();
+  await expect(page.locator("table").getByText(/\+second/)).toBeVisible();
   await page.locator(".identityPanel summary").click();
   await expect(page.getByText("Evidence proof")).toBeVisible();
   if (process.env.CLIFF_VISUAL_TEST) {
@@ -220,7 +221,7 @@ test("engineer views evidence in an explicitly simulated case", async ({
     await page.screenshot({ path: "../../.venv/review-v2-small.png" });
     await page.setViewportSize({ width: 1280, height: 820 });
   }
-  await page.getByRole("button", { name: /inspect exact diff/i }).click();
+  await page.getByRole("button", { name: /Inspect exact diff/i }).click();
   await expect(page.locator("table").getByText(/\+second/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Approve repair|Release to Mercury/ }),
@@ -228,6 +229,16 @@ test("engineer views evidence in an explicitly simulated case", async ({
   await expect(
     page.locator("tbody tr").filter({ hasText: "+second" }).first(),
   ).toContainText("18");
+  await expect(page.getByRole("tab", { name: "Evidence" })).toHaveCount(0);
+  await page.getByRole("link", { name: /Open investigation/i }).click();
+  await expect(page).toHaveURL("/investigations/" + id);
+  await expect(
+    page.getByRole("button", { name: /Inspect exact diff/i }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator(".candidateChecks [data-result=Passed]"),
+  ).toHaveCount(2);
+  await expect(page.locator(".testLedger summary")).toBeVisible();
   await page.getByRole("tab", { name: "Evidence" }).click();
   await page.getByText(observation.operation).click();
   await expect(page.getByText("fixture output")).toBeVisible();
@@ -302,11 +313,8 @@ test("GET-only fixtures exercise mobile review, release focus and terminal statu
     }
   };
   await page.setViewportSize({ width: 375, height: 720 });
-  await page.getByRole("button", { name: /inspect exact diff/i }).click();
-  await expect(
-    page.locator(".candidateChecks [data-result=Passed]"),
-  ).toHaveCount(2);
-  await expect(page.locator(".testLedger summary")).toBeVisible();
+  await page.getByRole("button", { name: /Inspect exact diff/i }).click();
+  await expect(page.getByRole("tab", { name: "Tests" })).toHaveCount(0);
   for (const name of [
     "Reject repair",
     "Approve repair",
@@ -405,7 +413,7 @@ test("engineer checks a scoped draft before requesting a separate run", async ({
   page,
 }) => {
   await openReview(page, true);
-  await page.getByRole("button", { name: /inspect exact diff/i }).click();
+  await page.getByRole("button", { name: /Inspect exact diff/i }).click();
   await page.getByRole("button", { name: "Open sandbox code" }).click();
   const field = page.getByRole("textbox", { name: /Edit line 2/ });
   await expect(field).toHaveValue("    proposed");

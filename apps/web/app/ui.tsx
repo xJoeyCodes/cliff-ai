@@ -213,7 +213,7 @@ export function ReviewControls({
 }) {
   return (
     <Button variant="outline" aria-expanded={expanded} onClick={onInspect}>
-      {expanded ? "Hide diff" : "Inspect exact diff"}
+      {expanded ? "Close inspection" : "Inspect exact diff"}
     </Button>
   );
 }

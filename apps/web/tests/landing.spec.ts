@@ -84,3 +84,37 @@ test("responsive walkthrough keeps scrolling inside the editor", async ({
   await file.selectOption({ index: 0 });
   await expect(page.locator("#how pre code")).toBeVisible();
 });
+
+test("hero separates actions from the demo and reverses layer depth on scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const gap = () =>
+    page.evaluate(
+      () =>
+        document.querySelector(".tourbar")!.getBoundingClientRect().top -
+        document.querySelector(".opening .actions")!.getBoundingClientRect()
+          .bottom,
+    );
+  expect(await gap()).toBeGreaterThan(90);
+  const separation = () =>
+    page.locator(".strataDrawing i").evaluateAll((items) => {
+      const offsets = items.map((el) =>
+        parseFloat(getComputedStyle(el).translate.split(" ")[1] || "0"),
+      );
+      return offsets[0] - offsets[3];
+    });
+  const scroll = (top: number) =>
+    page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top);
+  await scroll(160);
+  await expect.poll(separation).toBeGreaterThan(12);
+  await scroll(0);
+  await expect.poll(separation).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await scroll(160);
+  expect(await separation()).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await gap()).toBeGreaterThan(44);
+});

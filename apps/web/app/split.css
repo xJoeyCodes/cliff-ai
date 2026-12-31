@@ -1,5 +1,4 @@
 .landing .opening {
-  margin-bottom: clamp(44px, 6.5vw, 104px);
   text-align: left;
   padding: 34px 0 22px;
   position: relative;
@@ -545,5 +544,53 @@
   .landing #how .pin * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Let the heading's travel drive both the grid and the matching Core plates. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+    .landing .opening {
+      view-timeline: --hero-exit block;
+    }
+    .landing .strataDrawing {
+      --lift: -10px;
+      animation: core-lift linear both;
+      animation-timeline: --hero-exit;
+      animation-range: exit 0% exit 70%;
+    }
+    .landing .strataDrawing i,
+    .landing .strataDrawing .stratum {
+      --lift: 32px;
+      animation: core-lift linear both;
+      animation-timeline: --hero-exit;
+      animation-range: exit 0% exit 70%;
+    }
+    .landing .strataDrawing :is(i, .suspension > g):nth-child(2) {
+      --lift: 13px;
+    }
+    .landing .strataDrawing :is(i, .suspension > g):nth-child(3) {
+      --lift: -6px;
+    }
+    .landing .strataDrawing :is(i, .suspension > g):nth-child(4) {
+      --lift: -25px;
+    }
+    .landing .strataDrawing .suspension > g:first-child {
+      --lift: 32px;
+    }
+    .landing .strataDrawing .suspension > g .stratum {
+      --lift: inherit;
+    }
+    .landing .strataDrawing .core {
+      overflow: visible;
+    }
+  }
+}
+@keyframes core-lift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 var(--lift);
   }
 }

@@ -63,6 +63,7 @@ export default function Entry() {
             <Watch />
           </div>
         </section>
+        <div aria-hidden="true" className="h-[clamp(44px,6.5vw,104px)]" />
         <Walkthrough />
         <section className="spread">
           <div>

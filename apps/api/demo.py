@@ -3,12 +3,31 @@
 import asyncio
 import os
 import uvicorn
-from apps.api.main import app
+walkthrough = os.getenv("CLIFF_WALKTHROUGH") == "1"
+if walkthrough:
+    os.environ["CLIFF_DATABASE_URL"] = "sqlite:///./.venv/walkthrough.db"
+
+from apps.api.main import app, db, engine  # noqa: E402
 
 
 async def serve():
-    app.state.preview = os.getenv("CLIFF_LOCAL_PREVIEW") == "1"
-    app.state.demo_chat = os.getenv("CLIFF_DEMO_CHAT") == "1"
+    if walkthrough:
+        import secrets
+
+        db.migrate(engine)
+        with db.write(engine) as conn:
+            if not db.row(conn, db.customers, "walkthrough"):
+                conn.execute(
+                    db.customers.insert().values(
+                        id="walkthrough",
+                        name="demo-customer",
+                        salt=secrets.token_hex(16),
+                        password_hash=secrets.token_hex(32),
+                    )
+                )
+        app.state.walkthrough = True
+    app.state.preview = walkthrough or os.getenv("CLIFF_LOCAL_PREVIEW") == "1"
+    app.state.demo_chat = walkthrough or os.getenv("CLIFF_DEMO_CHAT") == "1"
     operator = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8000, access_log=False))
     controller = asyncio.create_task(operator.serve())
     while not operator.started and not controller.done():

@@ -1,0 +1,649 @@
+.landing {
+  --rule: 1px solid var(--border);
+  --soft: color-mix(in srgb, var(--primary) 9%, var(--card));
+  overflow: clip;
+  isolation: isolate;
+  font-size: 15px;
+}
+.landing :is(header, footer, .opening, #how, .spread, .trust, .close) {
+  width: min(90%, 1200px);
+  margin: auto;
+}
+.landing
+  :is(
+    header,
+    footer,
+    nav,
+    .actions,
+    .solid,
+    .outlined,
+    .spread a,
+    .pick b,
+    footer a
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.landing :is(header, footer) {
+  height: 80px;
+  gap: 24px;
+}
+.landing .word {
+  font-size: 31px;
+  line-height: 1;
+  font-weight: 720;
+  letter-spacing: -0.075em;
+  margin-right: auto;
+}
+.landing :is(.word, h1) span,
+.landing .spread a,
+.landing small {
+  color: var(--primary);
+}
+.landing nav {
+  gap: 32px;
+  font-size: 14px;
+}
+.landing :is(nav, footer, .spread) a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.landing .solid,
+.landing .outlined {
+  border-radius: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 540;
+  justify-content: center;
+}
+.landing .solid {
+  background: var(--foreground);
+  color: var(--background);
+}
+.landing .solid:hover {
+  background: var(--primary);
+  color: var(--card);
+}
+.landing header .solid {
+  min-height: 38px;
+  padding: 0 15px;
+}
+.landing .outlined {
+  border: var(--rule);
+  background: var(--card);
+}
+.landing .outlined:hover,
+.landing .pick a:hover,
+.landing #how button:hover {
+  background: var(--soft);
+}
+.landing button:active {
+  transform: translateY(1px);
+}
+.landing .pick {
+  position: relative;
+}
+.landing .pick > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(310px, 88vw);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  border: var(--rule);
+  box-shadow: var(--shadow);
+  z-index: 10;
+  text-align: left;
+}
+.landing .pick a {
+  display: block;
+  border-radius: 9px;
+  padding: 14px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.landing .pick b {
+  color: var(--foreground);
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.landing .opening {
+  text-align: center;
+  position: relative;
+  padding: clamp(52px, 5vw, 85px) 0 76px;
+}
+.landing .opening canvas {
+  position: absolute;
+  pointer-events: none;
+  width: 100vw;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  height: calc(100% + 230px);
+  z-index: -1;
+  mask-image: linear-gradient(black 67%, transparent);
+}
+.landing h1 {
+  font-size: clamp(44px, 5.35vw, 76px);
+  font-weight: 560;
+  letter-spacing: -0.063em;
+  line-height: 1.035;
+}
+.landing p {
+  color: var(--muted-foreground);
+  font-size: 17px;
+  line-height: 1.62;
+  margin: 20px 0 28px;
+  text-wrap: pretty;
+}
+.landing .opening p {
+  max-width: 610px;
+  margin-inline: auto;
+  font-size: 18px;
+}
+.landing .actions {
+  justify-content: center;
+  gap: 14px;
+}
+.landing .opening .pick > div {
+  left: 0;
+}
+.landing #how {
+  max-width: 1110px;
+  scroll-margin-top: 20px;
+}
+.landing .tourbar,
+.landing .caption > div:last-child,
+.landing .toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.landing .tourbar {
+  width: fit-content;
+  margin: 0 auto 18px;
+  background: var(--sidebar);
+  border: var(--rule);
+  border-radius: 13px;
+  padding: 4px;
+}
+.landing #how button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 17px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 510;
+  border-radius: 9px;
+  color: var(--muted-foreground);
+}
+.landing #how button[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: 0 1px 4px #0002;
+  color: var(--primary);
+}
+.landing .frame,
+.landing article {
+  background: var(--card);
+  border: var(--rule);
+  border-radius: 16px;
+  box-shadow:
+    0 16px 54px #17273b10,
+    0 3px 7px #18202e08;
+  overflow: hidden;
+}
+.landing .frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: perspective(1300px) rotateY(var(--turn, 0deg));
+  transition: transform 0.22s;
+}
+.landing .frame:has(.panes:hover),
+.landing .frame:focus-within {
+  transform: none;
+}
+.landing :is(.window, article b, .panes b, .tree div, .layers p, .trust li) {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 550;
+}
+.landing .window {
+  padding: 8px 24px 8px 16px;
+  border-bottom: var(--rule);
+  font-size: 16px;
+}
+.landing .window b {
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+.landing .window span {
+  color: var(--muted-foreground);
+  margin: 0 6px;
+}
+.landing .core {
+  width: 48px;
+}
+.landing small {
+  font: 12px var(--font-geist-mono);
+}
+.landing .window small,
+.landing article small {
+  margin-left: auto;
+}
+.landing .panes {
+  display: grid;
+  grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
+  min-height: 372px;
+}
+.landing .panes > div {
+  min-width: 0;
+  padding: 24px;
+}
+.landing .panes > div + div {
+  border-left: var(--rule);
+}
+.landing .panes b,
+.landing .spread b {
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+.landing .panes strong,
+.landing article strong {
+  font-weight: 560;
+  font-size: 13px;
+}
+.landing .panes span,
+.landing .panes em,
+.landing .panes i {
+  font-style: normal;
+}
+.landing .panes strong span,
+.landing .source b span {
+  font-size: 12px;
+  margin-left: 6px;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.landing .panes p,
+.landing article p {
+  font-size: 15px;
+  margin: 5px 0 16px;
+  color: var(--foreground);
+}
+.landing .panes .source {
+  min-width: 0;
+  background: color-mix(in srgb, var(--sidebar) 42%, var(--card));
+  padding: 0;
+}
+.landing .source b {
+  padding: 14px 20px;
+  margin: 0;
+  border-bottom: var(--rule);
+}
+.landing .source b span {
+  margin-left: auto;
+}
+.landing pre {
+  font: 13px/2 var(--font-geist-mono);
+  overflow: auto;
+  padding: 14px 0;
+}
+.landing code span {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+  padding-inline: 16px;
+}
+.landing code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+.landing code em,
+.landing .tree div {
+  color: var(--primary);
+}
+.landing code i,
+.landing .good {
+  color: var(--success);
+}
+.landing .marked,
+.landing .tree div,
+.landing .mockInput {
+  background: var(--soft);
+}
+.landing .deleted,
+.landing .inserted {
+  background: color-mix(in srgb, currentColor 9%, var(--card));
+}
+.landing .deleted,
+.landing .panes .bad {
+  color: var(--failure);
+}
+.landing .inserted {
+  color: var(--success);
+}
+.landing .toggle {
+  margin-bottom: 14px;
+}
+.landing .tree div,
+.landing .mockInput {
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+.landing .tree select {
+  display: none;
+}
+.landing .layers {
+  background: var(--sidebar);
+  perspective: 900px;
+}
+.landing .layers > div {
+  border: var(--rule);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--card);
+}
+.landing .layers > div:first-child {
+  background: var(--soft);
+  padding-bottom: 50px;
+  transform: rotateX(9deg) translateX(-6px);
+}
+.landing .layers > div + div {
+  margin: -35px 0 0 16px;
+  position: relative;
+  box-shadow:
+    0 10px 0 var(--border),
+    0 14px 20px #15273a18;
+  animation: liftMercury 0.6s both;
+}
+@keyframes liftMercury {
+  from {
+    transform: translate(-16px, -45px);
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+.landing #how[data-visible="false"] * {
+  animation-play-state: paused !important;
+}
+.landing .caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 0 64px;
+}
+.landing .caption h2 {
+  font-size: 18px;
+}
+.landing .caption p {
+  font-size: 15px;
+  margin: 4px 0 0;
+}
+.landing .caption button {
+  border: var(--rule);
+}
+.landing .spread,
+.landing .trust,
+.landing .close,
+.landing footer {
+  border-top: var(--rule);
+}
+.landing .spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9%;
+  align-items: center;
+  padding: 90px 4%;
+}
+.landing #engineers article {
+  order: -1;
+}
+.landing h2 {
+  font-size: clamp(34px, 3.5vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  font-weight: 540;
+}
+.landing .spread h2 {
+  margin-top: 16px;
+}
+.landing article {
+  padding: 28px;
+}
+.landing .mockInput {
+  color: var(--muted-foreground);
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+}
+.landing .trust,
+.landing .close {
+  padding: 90px 0;
+  text-align: center;
+}
+.landing .trust p {
+  max-width: 740px;
+  margin: 24px auto 0;
+}
+.landing ol {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 34px;
+}
+.landing .trust li {
+  gap: 22px;
+}
+.landing .close .actions {
+  margin-top: 32px;
+}
+@media (max-width: 950px) {
+  .landing .panes > div:not(.source) {
+    padding: 16px;
+  }
+  .landing .spread {
+    padding: 60px 0;
+    gap: 5%;
+  }
+  .landing .tourbar button {
+    flex: 1;
+  }
+  .landing .opening canvas {
+    opacity: 0.52;
+  }
+  .landing .opening p {
+    max-width: 520px;
+  }
+  .landing .trust li,
+  .landing ol {
+    gap: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .landing header {
+    height: 64px;
+    gap: 12px;
+  }
+  .landing header nav[aria-label],
+  .landing .tree div {
+    display: none;
+  }
+  .landing .opening {
+    padding: 44px 0 56px;
+  }
+  .landing h1 {
+    font-size: clamp(34px, 9vw, 46px);
+  }
+  .landing .opening p {
+    font-size: 16px;
+    max-width: 410px;
+  }
+  .landing .opening canvas {
+    top: 170px;
+    height: 320px;
+    opacity: 0.65;
+  }
+  .landing .actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .landing .actions > *:not(.pick),
+  .landing .actions .pick button,
+  .landing .actions .pick {
+    width: min(100%, 290px);
+  }
+  .landing .tourbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .landing #how button {
+    font-size: 13px;
+    padding: 9px;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+  }
+  .landing .window {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 12px;
+  }
+  .landing .window b {
+    flex: 1;
+    font-size: 14px;
+  }
+  .landing .window small {
+    width: 100%;
+    padding-left: 52px;
+  }
+  .landing .panes,
+  .landing .spread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing .panes > div + div {
+    border-left: none;
+    border-top: var(--rule);
+  }
+  .landing .tree select {
+    display: block;
+    padding: 8px;
+    border: var(--rule);
+    border-radius: 6px;
+    margin: 0 0 16px;
+    max-width: 100%;
+  }
+  .landing .caption,
+  .landing ol {
+    flex-direction: column;
+    align-items: start;
+  }
+  .landing .caption {
+    padding-bottom: 36px;
+  }
+  .landing #engineers article {
+    order: 0;
+  }
+  .landing .spread {
+    gap: 28px;
+  }
+  .landing article {
+    padding: 18px;
+  }
+  .landing article b {
+    flex-wrap: wrap;
+  }
+  .landing .trust,
+  .landing .close {
+    padding: 56px 0;
+  }
+  .landing ol {
+    align-items: center;
+  }
+  .landing .trust li {
+    flex-direction: column;
+  }
+  .landing li svg {
+    transform: rotate(90deg);
+  }
+  .landing footer {
+    gap: 12px;
+    font-size: 12px;
+  }
+  .landing footer .word {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .landing .frame,
+  .landing .layers > div:first-child {
+    transform: none;
+  }
+}
+
+.landing .panes .source pre {
+  white-space: pre;
+  overflow-x: auto;
+}
+.landing .panes .source code span {
+  white-space: pre;
+}
+.landing .frame .window {
+  width: 100%;
+  height: auto;
+}
+.landing .window b {
+  min-width: 0;
+}
+.landing .frame .panes {
+  width: 100%;
+}
+.landing .opening .pick > div {
+  max-width: 100vw;
+}
+@media (max-width: 760px) {
+  .landing .opening .pick > div {
+    width: 100%;
+  }
+  .landing .window b {
+    line-height: 1.35;
+  }
+  .landing .window small {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing header .solid {
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  .landing header > button {
+    margin-left: auto;
+  }
+  .landing .window small {
+    margin-left: 52px;
+  }
+  .landing .frame pre {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .landing .frame pre code > span {
+    white-space: pre;
+  }
+}

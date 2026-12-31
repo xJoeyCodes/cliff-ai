@@ -1,0 +1,608 @@
+.landing .opening {
+  text-align: left;
+  padding: 34px 0 22px;
+  position: relative;
+}
+.landing .opening h1 {
+  font-size: clamp(44px, 4.3vw, 66px);
+  line-height: 1.035;
+  max-width: min(75%, 900px);
+  margin: 0;
+  text-wrap: balance;
+  position: relative;
+  z-index: 1;
+}
+.landing .opening p {
+  max-width: 660px;
+  font-size: 16px;
+  margin: 16px 0 18px;
+}
+.landing .opening .actions {
+  justify-content: flex-start;
+}
+.landing .opening canvas {
+  opacity: 0.35;
+  top: 10%;
+  height: 155%;
+  mask-image: linear-gradient(100deg, transparent 38%, black 78%);
+}
+.landing .strata {
+  position: absolute;
+  width: 26%;
+  height: 100%;
+  right: -1%;
+  top: -2%;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.strataDrawing {
+  position: relative;
+  width: 90%;
+  aspect-ratio: 1.65;
+  perspective: 700px;
+}
+.strataDrawing i {
+  position: absolute;
+  inset: 6% 4%;
+  border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+  border-radius: 22%;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 20px,
+      color-mix(in srgb, var(--primary) 15%, transparent) 21px 22px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 20px,
+      color-mix(in srgb, var(--primary) 15%, transparent) 21px 22px
+    ),
+    color-mix(in srgb, var(--card) 90%, transparent);
+  transform: translateY(40%) rotateX(56deg) rotateZ(-29deg);
+}
+.strataDrawing i:nth-child(2) {
+  transform: translateY(25%) rotateX(56deg) rotateZ(-29deg);
+}
+.strataDrawing i:nth-child(3) {
+  transform: translateY(10%) rotateX(56deg) rotateZ(-29deg);
+}
+.strataDrawing i:nth-child(4) {
+  transform: translateY(-5%) rotateX(56deg) rotateZ(-29deg);
+}
+.strataDrawing .core {
+  position: absolute;
+  width: 45%;
+  top: -33%;
+  left: 24%;
+}
+.landing #how {
+  max-width: 1200px;
+}
+.landing .window {
+  background: var(--sidebar);
+}
+.landing .window small {
+  white-space: nowrap;
+}
+.landing #how .tourbar {
+  margin: 0 0 12px;
+}
+.landing .close p {
+  max-width: 50ch;
+  margin: 20px auto;
+}
+@media (max-width: 1050px) {
+  .landing .opening h1 {
+    max-width: 75%;
+  }
+  .landing .opening p {
+    max-width: 70%;
+  }
+}
+@media (max-width: 760px) {
+  .landing .opening {
+    padding: 34px 0 24px;
+  }
+  .landing .opening h1 {
+    font-size: clamp(36px, 8.7vw, 44px);
+    max-width: 100%;
+  }
+  .landing .opening p {
+    max-width: 100%;
+    font-size: 15px;
+  }
+  .landing .opening .actions {
+    align-items: flex-start;
+  }
+  .landing .strata {
+    display: none;
+  }
+  .landing .opening canvas {
+    opacity: 0.25;
+  }
+  .landing #how .tourbar {
+    margin: 0 0 8px;
+  }
+}
+
+.landing .opening .strataDrawing i {
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+}
+@media (min-width: 1100px) {
+  .landing .opening h1 {
+    font-size: clamp(52px, 4.05vw, 64px);
+    text-wrap: wrap;
+  }
+  .landing .opening {
+    padding: 22px 0;
+  }
+  .landing .opening p {
+    max-width: 680px;
+    margin: 14px 0 18px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .opening h1 {
+    max-width: 100%;
+  }
+  .landing .opening .actions > * {
+    width: 100%;
+  }
+}
+
+.landing #how .pin {
+  position: relative;
+  padding-top: 8px;
+}
+.landing .pin .frame {
+  display: block;
+  height: auto;
+  background: var(--card);
+  transform: perspective(1500px) rotateY(var(--turn, 0deg));
+}
+.landing .window {
+  background: var(--sidebar);
+}
+.landing .tourbar button {
+  transition:
+    background-color 180ms,
+    color 180ms;
+}
+.landing .panes {
+  animation: settleCopy 0.22s ease-out;
+}
+.landing .panes .copies {
+  perspective: 940px;
+  min-height: 368px;
+  background: var(--sidebar);
+  position: relative;
+}
+.landing .copies > div {
+  border: 1px solid var(--border);
+  background: var(--card);
+  position: absolute;
+  width: 78%;
+  left: 6%;
+  top: 5%;
+  padding: 16px;
+  border-radius: 14px;
+  min-height: 66%;
+  box-shadow: 0 8px 24px #10274b12;
+}
+.landing .copies > div:first-child {
+  transform: rotateX(8deg) rotateY(-6deg);
+  background: var(--soft);
+}
+.landing .copies > div + div {
+  border-color: var(--primary);
+  transform: translate(14%, 42%) rotateX(3deg);
+  box-shadow:
+    0 6px 0 var(--border),
+    0 20px 28px #122f5a22;
+  animation: splitStore 820ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.landing .copies small {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--primary);
+}
+.landing .copies p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.landing .copies p svg {
+  display: inline;
+}
+.landing .pin[data-stage="2"] .source {
+  animation: flattenCopy 0.54s both;
+}
+.landing .pin .caption {
+  padding: 18px 0 28px;
+}
+.landing .pin .caption h2 {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+}
+.landing .panes pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.landing .tree code {
+  font: 13px var(--font-geist-mono);
+}
+@keyframes splitStore {
+  from {
+    transform: translate(0, 0) rotateX(8deg) rotateY(-6deg);
+  }
+}
+@keyframes flattenCopy {
+  from {
+    transform: perspective(900px) rotateX(6deg) translateY(14px);
+  }
+}
+@keyframes settleCopy {
+  from {
+    opacity: 0.65;
+  }
+}
+@media (min-width: 1000px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+  .landing #how .pin {
+    position: sticky;
+    top: 8px;
+    margin-bottom: 0;
+  }
+  .landing #how {
+    display: flow-root;
+  }
+  .landing #how:after {
+    display: block;
+    content: "";
+    height: 85vh;
+  }
+  .landing .pin .panes {
+    min-height: 392px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .pin .panes .copies {
+    min-height: 326px;
+  }
+  .landing .copies > div {
+    padding: 11px;
+    width: 84%;
+    left: 3%;
+  }
+  .landing .copies > div + div {
+    transform: translate(10%, 42%);
+  }
+  .landing .pin .caption {
+    align-items: start;
+  }
+  .landing .pin .caption h2 {
+    font-size: 18px;
+  }
+  .landing .window small {
+    white-space: normal;
+  }
+  .landing .panes .tree p {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .landing .pin .frame {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .pin * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.landing .pin .window {
+  background: var(--sidebar);
+}
+.landing .pin .window small {
+  color: var(--primary);
+}
+.landing .pin .activity pre {
+  white-space: pre-wrap;
+}
+.landing .pin .panes .activity {
+  background: var(--card);
+}
+.landing .pin .panes .activity strong {
+  display: block;
+  margin-top: 14px;
+}
+.landing .pin .panes .activity .good {
+  color: var(--success);
+}
+.landing .pin .panes .activity .bad {
+  color: var(--failure);
+}
+.landing .pin .panes .tree code {
+  overflow-wrap: anywhere;
+}
+.landing .pin .source pre:focus-visible {
+  outline-offset: -3px;
+}
+.landing .pin .panes .source pre {
+  scrollbar-width: thin;
+}
+.landing .pin .panes .source pre code {
+  white-space: pre;
+}
+.landing .pin .panes .source pre code > span {
+  white-space: pre;
+}
+.landing .pin .panes .source pre code > span.marked {
+  background: var(--soft);
+}
+.landing .pin .frame:has(.panes:hover) {
+  transform: none;
+}
+@media (max-width: 760px) {
+  .landing .pin {
+    display: flex;
+    flex-direction: column;
+  }
+  .landing .pin .caption {
+    order: -1;
+    gap: 8px;
+    padding: 8px 0 14px;
+  }
+  .landing .pin .caption p {
+    font-size: 14px;
+  }
+  .landing .pin .tourbar {
+    width: 100%;
+  }
+  .landing .pin .caption > div:last-child {
+    gap: 6px;
+  }
+  .landing .pin .frame .window {
+    padding: 8px;
+  }
+  .landing .pin .panes .tree p:last-child {
+    display: none;
+  }
+  .landing .panes .tree select {
+    min-height: 44px;
+  }
+  .landing .pin .copies small {
+    font-size: 11px;
+  }
+  .landing .frame .panes > div {
+    max-width: 100%;
+  }
+}
+
+.landing .opening h1 {
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.landing .opening h1 span,
+.landing .word span {
+  color: var(--primary);
+}
+.landing .opening .strataDrawing i {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 20px,
+      color-mix(in srgb, var(--primary) 16%, transparent) 21px 22px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 20px,
+      color-mix(in srgb, var(--primary) 16%, transparent) 21px 22px
+    ),
+    color-mix(in srgb, var(--card) 78%, transparent);
+}
+.landing .pin .copies > div:first-child {
+  background: var(--soft);
+  border-top: 2px solid var(--primary);
+}
+.landing .pin .copies > div + div {
+  animation-name: unstack;
+  transform: translate(14%, 42%) rotateX(3deg);
+}
+@keyframes unstack {
+  from {
+    transform: translate(1%, 21%) rotateX(9deg) rotateY(-5deg);
+  }
+}
+.landing .pin .copies > div:first-child b {
+  margin-bottom: 8px;
+}
+.landing .copies > div:first-child p {
+  visibility: hidden;
+}
+.landing .pin .copies > div + div .bad {
+  animation: showIssue 0.22s 0.62s backwards;
+}
+@keyframes showIssue {
+  from {
+    opacity: 0;
+  }
+}
+.landing .pin .tree code {
+  display: inline-block;
+  background: var(--soft);
+  padding: 2px 6px;
+  margin-bottom: 5px;
+  color: var(--primary);
+}
+.landing .pin .frame:focus-within {
+  transform: none;
+}
+.landing .opening .actions .pick > div {
+  left: 0;
+  right: auto;
+}
+@media (min-width: 1100px) {
+  .landing .opening h1 {
+    font-size: clamp(50px, 4vw, 62px);
+    max-width: min(77%, 916px);
+  }
+  .landing .opening p {
+    font-size: 16px;
+    max-width: 690px;
+  }
+  .landing .opening {
+    padding: 18px 0;
+  }
+  .landing #how .tourbar {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .pin .copies > div + div {
+    transform: translate(10%, 42%);
+  }
+  .landing .opening .actions .pick > div {
+    width: 100%;
+  }
+  .landing .pin .caption {
+    flex-direction: column;
+  }
+  .landing .pin .caption p {
+    margin: 4px 0;
+  }
+  .landing .pin .caption > div:last-child {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+.landing .pin .copies > div:first-child {
+  background: var(--soft);
+  border-top: 2px solid var(--primary);
+}
+.landing .pin .copies > div:first-child p {
+  visibility: hidden;
+}
+.landing .pin .copies > div + div {
+  animation-name: splitStore;
+  animation-duration: 0.82s;
+  transform: translate(13%, 42%) rotateX(3deg);
+}
+.landing .pin .copies > div + div .bad {
+  animation: showIssue 0.2s 0.61s backwards;
+}
+@media (min-width: 1100px) {
+  .landing .opening h1 {
+    max-width: 77%;
+    text-wrap: balance;
+    line-height: 1.01;
+  }
+  .landing header {
+    height: 68px;
+  }
+  .landing .opening {
+    padding: 17px 0 12px;
+  }
+  .landing .opening p {
+    margin: 13px 0 16px;
+    line-height: 1.48;
+  }
+  .landing .opening .actions {
+    margin: 0;
+  }
+  .landing #how .tourbar {
+    margin: 0 0 10px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .pin .caption > div:last-child {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .landing .pin .copies > div + div {
+    transform: translate(9%, 46%);
+  }
+  .landing .pin .copies > div {
+    min-height: 200px;
+  }
+  .landing .pin .copies > div b {
+    font-size: 13px;
+  }
+  .landing .pin .copies > div p {
+    font-size: 13px;
+  }
+  .landing .pin .copies > div small {
+    font-size: 10px;
+  }
+  .landing .pin .copies {
+    min-height: 335px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing #how .pin * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Reserve the same header clearance for the text and illustration. */
+.landing main .opening {
+  --headroom: clamp(44px, 5vw, 80px);
+  padding-top: var(--headroom);
+}
+.landing .opening .strata {
+  top: var(--headroom);
+  height: calc(100% - var(--headroom));
+  right: 0;
+}
+.landing .strataDrawing {
+  top: 6%;
+  width: min(88%, 35vh, 310px);
+}
+.landing .strataDrawing .core {
+  left: 50%;
+  translate: -50% 0;
+  top: -28%;
+  overflow: visible;
+}
+.landing .strataDrawing i,
+.landing .strataDrawing .stratum {
+  translate: 0 calc(var(--travel, 0) * var(--rise));
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(1) {
+  --rise: 34px;
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(2) {
+  --rise: 14px;
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(3) {
+  --rise: -6px;
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(4) {
+  --rise: -26px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .opening .strataDrawing .suspension {
+    animation: cliff-drift 5s ease-in-out infinite;
+  }
+  .landing .opening .core:not([data-visible]) .suspension,
+  :root[data-still] .landing .opening .core .suspension {
+    animation: none;
+  }
+}
+@keyframes cliff-drift {
+  0%,
+  100% {
+    translate: 0 4px;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+@media (max-width: 760px) {
+  .landing main .opening {
+    --headroom: 36px;
+  }
+}

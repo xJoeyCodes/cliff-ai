@@ -57,6 +57,13 @@ def signature(raw):
 
 
 def customer(conn, request):
+    if (
+        getattr(request.app.state, "walkthrough", False)
+        and request.client
+        and request.client.host == "127.0.0.1"
+        and request.url.hostname in {"localhost", "127.0.0.1"}
+    ):
+        return db.row(conn, db.customers, "walkthrough")
     session = db.row(conn, db.sessions, signature(request.cookies.get(COOKIE, "")))
     if not session or session.expires <= db.now():
         raise HTTPException(401, "mercury_session_required")

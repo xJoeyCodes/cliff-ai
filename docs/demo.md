@@ -2,6 +2,12 @@
 
 **Local targets.** The workspace serves the operator UI on 3000. The API owns port 8000 and the active Mercury instance on 8100. See [the operator contract](backend.md). The disposable preview and the evaluation suite each have their own state. Perform checkout only with synthetic data. A shop revision switch resets the disposable cart and orders.
 
+## Local walkthrough without sign-in
+
+From the repository root with the API environment active, create the ignored .venv directory if necessary. Set CLIFF_WALKTHROUGH=1 and run python -m apps.api.demo. In apps/web set NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW=1 and run npm run dev -- --webpack --hostname 127.0.0.1. Open http://127.0.0.1:3000. Stop the production frontend before switching servers.
+
+The walkthrough uses .venv/walkthrough.db. Local visitors share one demo customer. Use fictional requests. The engineering preview can read queues and reply to customers. Engineer-only actions still require authentication. To return to normal access, unset both flags (including any development environment file overrides), clear CLIFF_LOCAL_PREVIEW and CLIFF_DEMO_CHAT and restart both processes.
+
 ## Offline walkthrough
 
 Use the developer environment from the [README](../README.md). From the repository root:

@@ -418,15 +418,19 @@ export default function Mercury() {
           {user && !blocked && (
             <>
               <span className="identityTag">{user.name}</span>
-              <button
-                className="btn"
-                onClick={() => logOut.mutate()}
-                disabled={logOut.isPending}
-                aria-label="Sign out"
-              >
-                <LogOut />
-                <span className="hidden sm:inline">Sign out</span>
-              </button>
+              {(process.env.NODE_ENV !== "development" ||
+                process.env.NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW !== "1" ||
+                user.name !== "demo-customer") && (
+                <button
+                  className="btn"
+                  onClick={() => logOut.mutate()}
+                  disabled={logOut.isPending}
+                  aria-label="Sign out"
+                >
+                  <LogOut />
+                  <span className="hidden sm:inline">Sign out</span>
+                </button>
+              )}
             </>
           )}
           <ThemeButton />

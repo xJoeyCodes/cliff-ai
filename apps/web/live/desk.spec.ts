@@ -57,7 +57,9 @@ test("Mercury customer and team share a feature discussion", async ({
     }
     const search = page.getByRole("searchbox", { name: "Search inbox" });
     await search.fill(subject);
-    await page.getByLabel("Inbox filter").selectOption("feature");
+    await page
+      .getByLabel("Inbox filter", { exact: true })
+      .selectOption("feature");
     const match = page
       .locator('a[href^="/inbox/"]')
       .filter({ hasText: subject })
@@ -75,7 +77,9 @@ test("Mercury customer and team share a feature discussion", async ({
     await expect(page.locator(".inboxScroll")).toBeHidden();
     await page.locator(".backInbox").click();
     await expect(search).toHaveValue(subject);
-    await expect(page.getByLabel("Inbox filter")).toHaveValue("feature");
+    await expect(page.getByLabel("Inbox filter", { exact: true })).toHaveValue(
+      "feature",
+    );
     await expect(match).not.toHaveAttribute("data-unread", "true");
     await match.click();
     await page.setViewportSize({ width: 1360, height: 850 });

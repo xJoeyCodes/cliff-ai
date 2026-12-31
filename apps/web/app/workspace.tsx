@@ -180,7 +180,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
     }),
   });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const route = pathname.split("/")[1];
+  const [, route, detail] = pathname.split("/");
   const current = links.find(([href]) => href === route)?.[1] ?? "Engineering";
   function notify(value: string) {
     clearTimeout(timer.current);
@@ -307,15 +307,43 @@ export default function Workspace({ children }: { children: ReactNode }) {
                     <PanelLeft />
                   </Button>
                 )}
-                <Link className="text-muted" href="/">
-                  Mercury
-                </Link>
-                <ChevronRight className="opacity-50" />
-                <span className="font-medium">
-                  {route === "inbox" && !pathname.split("/")[2]
-                    ? "Engineering"
-                    : current}
-                </span>
+                <nav className="areaTrail" aria-label="Breadcrumb">
+                  <Link
+                    href="/"
+                    className="text-muted"
+                    aria-label="Mercury workspace switcher"
+                  >
+                    Mercury
+                  </Link>
+                  <ChevronRight aria-hidden size={13} className="opacity-60" />
+                  {detail ? (
+                    <>
+                      <Link
+                        className="parentQueue"
+                        href={"/" + route}
+                        scroll={false}
+                      >
+                        {current}
+                      </Link>
+                      <ChevronRight
+                        aria-hidden
+                        size={13}
+                        className="opacity-60"
+                      />
+                      <span aria-current="page">
+                        {route === "inbox"
+                          ? "Conversation"
+                          : route === "reviews"
+                            ? "Change"
+                            : route === "releases"
+                              ? "Release"
+                              : "Run"}
+                      </span>
+                    </>
+                  ) : (
+                    <span aria-current="page">Engineering</span>
+                  )}
+                </nav>
               </div>
               <div className="flex items-center gap-1">
                 <ThemeButton />
@@ -350,7 +378,10 @@ export default function Workspace({ children }: { children: ReactNode }) {
               </div>
             </header>
             <main id="content" tabIndex={-1} className="outline-none">
-              <div key={pathname} className="workspaceView">
+              <div
+                key={route === "inbox" ? "inbox" : pathname}
+                className="workspaceView"
+              >
                 {children}
               </div>
             </main>

@@ -192,6 +192,46 @@ function Mailbox({ selected }: { selected?: string }) {
   });
   const listRef = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
+  const searchField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function focusSearch(e: KeyboardEvent) {
+      if (
+        e.key !== "/" ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.repeat ||
+        e.defaultPrevented
+      )
+        return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest(
+          "textarea,input,select,[contenteditable],[role=dialog]",
+        )
+      )
+        return;
+      const field = searchField.current;
+      if (
+        field?.getClientRects().length &&
+        !document.querySelector("[role=dialog]")
+      ) {
+        e.preventDefault();
+        field.focus();
+        field.select();
+      }
+    }
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
+  function clearInbox() {
+    find("");
+    pick("");
+    move(0);
+    if (listRef.current) listRef.current.scrollTop = 0;
+    searchField.current?.focus();
+  }
   function savePosition() {
     try {
       sessionStorage.setItem(
@@ -262,11 +302,14 @@ function Mailbox({ selected }: { selected?: string }) {
           <Search size={16} />
           <input
             type="search"
+            ref={searchField}
+            aria-keyshortcuts="/"
             aria-label="Search inbox"
-            placeholder="Search reports and IDs"
+            placeholder="Search inbox  /"
             maxLength={160}
             value={search}
             onChange={(e) => {
+              if (listRef.current) listRef.current.scrollTop = 0;
               move(0);
               find(e.target.value);
             }}
@@ -276,6 +319,7 @@ function Mailbox({ selected }: { selected?: string }) {
           value={category}
           aria-label="Inbox filter"
           onChange={(e) => {
+            if (listRef.current) listRef.current.scrollTop = 0;
             move(0);
             pick(e.target.value);
           }}
@@ -291,6 +335,16 @@ function Mailbox({ selected }: { selected?: string }) {
           <option value="feedback">Feedback</option>
           <option value="resolved">Resolved</option>
         </select>
+        {(search || category || offset > 0) && (
+          <button
+            className="resetInbox"
+            onClick={clearInbox}
+            type="button"
+            aria-label="Clear inbox filters"
+          >
+            Clear
+          </button>
+        )}
       </div>
       <Result query={feed}>
         {(items) => {
@@ -1296,14 +1350,17 @@ export function Records({ area, id }: { area: string; id?: string }) {
       }
     >
       <header className="flex items-center justify-between gap-4">
-        <h1>
-          {area === "inbox"
-            ? "Inbox"
-            : id
-              ? (area === "inbox" ? "Ticket" : area.slice(0, -1)) +
-                " · " +
-                id.slice(0, 8)
-              : area}
+        <h1 className="min-w-0 truncate">
+          {area === "inbox" ? (
+            "Inbox"
+          ) : id ? (
+            <>
+              {area.slice(0, -1)}{" "}
+              <span className="shortReference">#{id.slice(0, 8)}</span>
+            </>
+          ) : (
+            area
+          )}
         </h1>
         {token && area !== "settings" && (
           <Button

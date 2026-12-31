@@ -477,3 +477,72 @@
     justify-content: space-between;
   }
 }
+
+.landing .pin .copies > div:first-child {
+  background: var(--soft);
+  border-top: 2px solid var(--primary);
+}
+.landing .pin .copies > div:first-child p {
+  visibility: hidden;
+}
+.landing .pin .copies > div + div {
+  animation-name: splitStore;
+  animation-duration: 0.82s;
+  transform: translate(13%, 42%) rotateX(3deg);
+}
+.landing .pin .copies > div + div .bad {
+  animation: showIssue 0.2s 0.61s backwards;
+}
+@media (min-width: 1100px) {
+  .landing .opening h1 {
+    max-width: 77%;
+    text-wrap: balance;
+    line-height: 1.01;
+  }
+  .landing header {
+    height: 68px;
+  }
+  .landing .opening {
+    padding: 17px 0 12px;
+  }
+  .landing .opening p {
+    margin: 13px 0 16px;
+    line-height: 1.48;
+  }
+  .landing .opening .actions {
+    margin: 0;
+  }
+  .landing #how .tourbar {
+    margin: 0 0 10px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .pin .caption > div:last-child {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .landing .pin .copies > div + div {
+    transform: translate(9%, 46%);
+  }
+  .landing .pin .copies > div {
+    min-height: 200px;
+  }
+  .landing .pin .copies > div b {
+    font-size: 13px;
+  }
+  .landing .pin .copies > div p {
+    font-size: 13px;
+  }
+  .landing .pin .copies > div small {
+    font-size: 10px;
+  }
+  .landing .pin .copies {
+    min-height: 335px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing #how .pin * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

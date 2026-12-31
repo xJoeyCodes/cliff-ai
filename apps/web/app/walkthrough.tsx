@@ -38,6 +38,7 @@ const scenes = [
     "An engineer checks the evidence and the exact change before approval.",
   ],
 ] as const;
+// Illustrative fixture only. Never sent to the investigation controller.
 const original = 'if not address.get("postal_code", "").isdigit():';
 const proposed =
   'if not address.get("postal_code", address.get("postalCode", "")).isdigit():';

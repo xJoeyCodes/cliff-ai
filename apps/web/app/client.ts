@@ -1,4 +1,5 @@
 "use client";
+import { demo, demoFetch } from "./demo";
 import { info as summary } from "./thread-schema";
 import { z } from "zod";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -148,7 +149,7 @@ export async function fetchRecord<T>(
   method?: "DELETE",
 ): Promise<T> {
   try {
-    const response = await fetch("/api/" + path, {
+    const response = await (demo ? demoFetch : fetch)("/api/" + path, {
       method: method ?? (body ? "POST" : "GET"),
       headers: {
         ...access(token),

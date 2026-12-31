@@ -1,4 +1,6 @@
 "use client";
+import { DemoDecision } from "./demo-controls";
+import { demo } from "./demo";
 import { CliffCore } from "./core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -561,7 +563,11 @@ function List({ area }: { area: string }) {
                 )
                 .map((r) => ({
                   ...r,
-                  label: t.description,
+                  label:
+                    area === "reviews"
+                      ? "Patch review · " +
+                        (t.conversation?.subject || t.description)
+                      : t.description,
                   path: "/" + area + "/" + r.id,
                 }));
             })
@@ -1004,7 +1010,7 @@ function CandidateChecks({
       )}
       <p>
         {simulated
-          ? "Simulation only. Approval is unavailable."
+          ? "Illustrative checks. Live authorization is disabled."
           : stage === "approved"
             ? "Approved. Release requires a separate decision."
             : stage === pending
@@ -1012,6 +1018,93 @@ function CandidateChecks({
               : pretty(stage)}
       </p>
     </section>
+  );
+}
+function Diagnosis({
+  id,
+  simulated,
+}: {
+  id: string;
+  simulated?: boolean | null;
+}) {
+  const review = useRecord(
+    "investigations/" + id + "/review",
+    reviewSchema,
+    true,
+    true,
+  );
+  return (
+    <Result query={review}>
+      {({ report, change, verified, stage }) => (
+        <>
+          {report.provider === "engineer" && (
+            <Section title="Engineer revision">
+              This run checks a human edit against the frozen customer case. The
+              proposal and earlier results are in the ticket history.
+            </Section>
+          )}
+          {report.triage && (
+            <Section title="Expected and observed">
+              <p>Expected: {report.triage.expected}</p>
+              <p>Observed: {report.triage.observed}</p>
+            </Section>
+          )}
+          {report.observations?.length ? (
+            <Section title="Reproduction on baseline">
+              {report.observations.map((ref) => (
+                <Output
+                  key={ref.id}
+                  title={"#" + ref.id + " / " + pretty(ref.tool)}
+                >
+                  {ref.result ?? "No output"}
+                </Output>
+              ))}
+            </Section>
+          ) : null}
+          <Section title="Proposed cause">
+            {report.proposed_causes.map((finding, i) => (
+              <p key={i}>
+                {finding.cause}{" "}
+                <code className="inline-block rounded bg-surface px-1.5 font-mono text-[13px]">
+                  {finding.path}
+                </code>
+                {finding.source !== undefined &&
+                  finding.observation !== undefined && (
+                    <span className="block text-xs text-muted">
+                      Source #{finding.source} / observation #
+                      {finding.observation}
+                    </span>
+                  )}
+              </p>
+            ))}
+          </Section>
+          <CandidateChecks
+            id={id}
+            revision={change.revision}
+            verified={verified}
+            stage={stage}
+            simulated={simulated !== false || report.execution !== "live"}
+          />
+          <details className="testLedger" open>
+            <summary>
+              Validation output ({report.validation?.length ?? 0})
+            </summary>
+            {report.validation?.length ? (
+              report.validation.map((ref) => (
+                <Output
+                  key={ref.id}
+                  title={"#" + ref.id + " / " + pretty(ref.tool)}
+                >
+                  {ref.result ?? "No output"}
+                </Output>
+              ))
+            ) : (
+              <p>No recorded output for this attempt.</p>
+            )}
+          </details>
+        </>
+      )}
+    </Result>
   );
 }
 function ReviewView({
@@ -1036,47 +1129,6 @@ function ReviewView({
         const { report, change, verified } = value;
         return (
           <div className="min-w-0">
-            {report.provider === "engineer" && (
-              <Section title="Engineer revision">
-                This run checks a human edit against the frozen customer case.
-                The proposal and earlier results are in the ticket history.
-              </Section>
-            )}
-            {report.triage && (
-              <Section title="Expected and observed">
-                <p>Expected: {report.triage.expected}</p>
-                <p>Observed: {report.triage.observed}</p>
-              </Section>
-            )}
-            {report.observations?.length ? (
-              <Section title="Reproduction on baseline">
-                {report.observations.map((ref) => (
-                  <Output
-                    key={ref.id}
-                    title={"#" + ref.id + " / " + pretty(ref.tool)}
-                  >
-                    {ref.result ?? "No output"}
-                  </Output>
-                ))}
-              </Section>
-            ) : null}
-            <Section title="Proposed cause">
-              {report.proposed_causes.map((finding, i) => (
-                <p key={i}>
-                  {finding.cause}{" "}
-                  <code className="inline-block rounded bg-surface px-1.5 font-mono text-[13px]">
-                    {finding.path}
-                  </code>
-                  {finding.source !== undefined &&
-                    finding.observation !== undefined && (
-                      <span className="block text-xs text-muted">
-                        Source #{finding.source} / observation #
-                        {finding.observation}
-                      </span>
-                    )}
-                </p>
-              ))}
-            </Section>
             <Section title="Proposed repair">
               {report.proposed_edits.map((edit, i) => (
                 <div key={i}>
@@ -1084,30 +1136,31 @@ function ReviewView({
                   <p className="mt-2 text-muted">Risk · {edit.risk}</p>
                 </div>
               ))}
-              <CandidateChecks
-                id={id}
-                revision={change.revision}
-                verified={verified}
-                stage={value.stage}
-                simulated={simulated !== false || report.execution !== "live"}
-              />
-              <div className="justify-self-start">
-                <ReviewControls
-                  expanded={expanded}
-                  onInspect={() => {
-                    inspect(
-                      [
-                        change.proof,
-                        change.digest,
-                        change.revision,
-                        change.baseline,
-                      ].join(":"),
-                    );
-                    setEditing(false);
-                    expand(!expanded);
-                  }}
-                />
+              <div className="reviewPatch">
+                <p className="mb-2 text-sm text-muted">
+                  Current code (−) and proposed code (+)
+                </p>
+                <Patch diff={change.diff} />
               </div>
+              {!demo && (
+                <div className="justify-self-start">
+                  <ReviewControls
+                    expanded={expanded}
+                    onInspect={() => {
+                      inspect(
+                        [
+                          change.proof,
+                          change.digest,
+                          change.revision,
+                          change.baseline,
+                        ].join(":"),
+                      );
+                      setEditing(false);
+                      expand(!expanded);
+                    }}
+                  />
+                </div>
+              )}
               {change.status === "superseded" && (
                 <p role="status">
                   Replaced by an engineer revision. Open ticket history for the
@@ -1116,28 +1169,6 @@ function ReviewView({
               )}
               {expanded && (
                 <>
-                  <div className="inspectPair">
-                    <div className="min-w-0">
-                      <Patch diff={change.diff} />
-                    </div>
-                    <details className="testLedger" open>
-                      <summary>
-                        Validation output ({report.validation?.length ?? 0})
-                      </summary>
-                      {report.validation?.length ? (
-                        report.validation.map((ref) => (
-                          <Output
-                            key={ref.id}
-                            title={"#" + ref.id + " / " + pretty(ref.tool)}
-                          >
-                            {ref.result ?? "No output"}
-                          </Output>
-                        ))
-                      ) : (
-                        <p>No recorded output for this attempt.</p>
-                      )}
-                    </details>
-                  </div>
                   <RevisionEditor
                     key={[
                       change.proof,
@@ -1205,6 +1236,13 @@ function ReviewView({
                     : ""
                 }
               />
+            ) : demo ? (
+              <DemoDecision
+                key={change.revision}
+                id={id}
+                stage={value.stage}
+                change={change}
+              />
             ) : (
               <p className="mt-4">Simulations cannot authorize changes.</p>
             )}
@@ -1217,6 +1255,46 @@ function ReviewView({
 function Report({ item, review }: { item: Run; review: boolean }) {
   const actor = useActor();
   const source = useRecord("tickets/" + item.ticket, ticketSchema);
+  const hasProposal =
+    actor.data?.capability === "engineer" &&
+    (item.state === pending ||
+      [
+        "repair_validation_failed",
+        "approved",
+        "rejected",
+        "invalidated",
+        "releasing",
+        "verified",
+        "rolled_back",
+        "release_failed",
+        "recovery_failed",
+      ].includes(item.state));
+  if (review)
+    return (
+      <div className="repairDesk">
+        <div className="reviewIntro">
+          <CliffCore state={item.state} stage={item.stage} />
+          <div>
+            <h2>Code review</h2>
+            <p>
+              {item.simulated && <span>Simulated execution</span>}{" "}
+              {pretty(item.state)}
+            </p>
+          </div>
+          <Link href={"/investigations/" + item.id}>Open investigation →</Link>
+        </div>
+        <Result query={source}>
+          {(ticket) => (
+            <p className="my-4 whitespace-pre-wrap">{ticket.description}</p>
+          )}
+        </Result>
+        {hasProposal ? (
+          <ReviewView id={item.id} simulated={item.simulated} />
+        ) : (
+          <p>This run has no change ready for review.</p>
+        )}
+      </div>
+    );
   return (
     <div className="caseLayout">
       <div className="min-w-0">
@@ -1240,6 +1318,11 @@ function Report({ item, review }: { item: Run; review: boolean }) {
           </div>
           <Cancel item={item} />
         </div>
+        {hasProposal && (
+          <Link className="openProposal" href={"/reviews/" + item.id}>
+            Open code review →
+          </Link>
+        )}
         {item.scope && <Timeline key={item.id} item={item} />}
         <Sections
           items={{
@@ -1273,20 +1356,8 @@ function Report({ item, review }: { item: Run; review: boolean }) {
                     {item.reason.replaceAll("_", " ")}
                   </Section>
                 )}
-                {actor.data?.capability === "engineer" &&
-                (item.state === pending ||
-                  [
-                    "repair_validation_failed",
-                    "approved",
-                    "rejected",
-                    "invalidated",
-                    "releasing",
-                    "verified",
-                    "rolled_back",
-                    "release_failed",
-                    "recovery_failed",
-                  ].includes(item.state)) ? (
-                  <ReviewView id={item.id} simulated={item.simulated} />
+                {hasProposal ? (
+                  <Diagnosis id={item.id} simulated={item.simulated} />
                 ) : (
                   actor.data?.capability === "engineer" &&
                   item.scope &&
@@ -1411,7 +1482,14 @@ export function Records({ area, id }: { area: string; id?: string }) {
           )}
         </div>
       ) : !id ? (
-        <List area={area} />
+        <>
+          <p className="my-4 text-muted">
+            {area === "reviews"
+              ? "Compare the proposed code with the current version and decide whether to accept the change."
+              : "Trace the report, reproduction steps, evidence and test results."}
+          </p>
+          <List key={area} area={area} />
+        </>
       ) : (
         <Investigation id={id} review={area === "reviews"} />
       )}

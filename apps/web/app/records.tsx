@@ -1,4 +1,6 @@
 "use client";
+import { DemoDecision } from "./demo-controls";
+import { demo } from "./demo";
 import { CliffCore } from "./core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1205,6 +1207,8 @@ function ReviewView({
                     : ""
                 }
               />
+            ) : demo ? (
+              <DemoDecision id={id} stage={value.stage} />
             ) : (
               <p className="mt-4">Simulations cannot authorize changes.</p>
             )}

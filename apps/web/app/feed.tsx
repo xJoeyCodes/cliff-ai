@@ -1,4 +1,5 @@
 "use client";
+import { demo } from "./demo";
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -74,9 +75,10 @@ export function useFeed(path: string, enabled = true) {
   const { token } = useSession();
   const client = useQueryClient();
   const [entries, set] = useState<Entry[]>([]);
-  const [connection, update] = useState("Connecting");
+  const [connection, update] = useState(demo ? "History loaded" : "Connecting");
   const [generation, restart] = useState(0);
   useEffect(() => {
+    if (demo) return;
     if (!enabled || !token) return;
     const controller = new AbortController();
     const topic = path.split("/").at(-1) ?? "";
@@ -104,16 +106,19 @@ export function useFeed(path: string, enabled = true) {
     async function connect() {
       if (controller.signal.aborted) return;
       try {
-        const response = await fetch("/api/" + path + "/events", {
-          headers: {
-            ...access(token),
-            Accept: "text/event-stream",
-            ...(cursor ? { "Last-Event-ID": String(cursor) } : {}),
+        const response = await fetch(
+          "/api/" + path + "/events",
+          {
+            headers: {
+              ...access(token),
+              Accept: "text/event-stream",
+              ...(cursor ? { "Last-Event-ID": String(cursor) } : {}),
+            },
+            signal: controller.signal,
+            cache: "no-store",
+            redirect: "error",
           },
-          signal: controller.signal,
-          cache: "no-store",
-          redirect: "error",
-        });
+        );
         if (response.status === 204) {
           update("History loaded");
           sync();
@@ -213,6 +218,12 @@ export function Timeline({ item }: { item: Run }) {
   }, [latest, follow]);
   return (
     <section className="activity" aria-label="Investigation timeline">
+      {demo && (
+        <p>
+          Example investigation: customer report received → checkout reproduced
+          → draft prepared → checks compared.
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2>Investigation timeline</h2>
         <div className="text-xs text-muted">

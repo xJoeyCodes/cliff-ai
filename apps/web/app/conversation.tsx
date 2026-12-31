@@ -1,4 +1,5 @@
 "use client";
+import { demo, demoFetch } from "./demo";
 import { useRef, useState, useEffect, FormEvent } from "react";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,7 +84,7 @@ export async function call<T>(
   remove = false,
   signal?: AbortSignal,
 ) {
-  const res = await fetch("/api" + path, {
+  const res = await (demo ? demoFetch : fetch)("/api" + path, {
     method: remove ? "DELETE" : body ? "POST" : "GET",
     signal: signal ?? AbortSignal.timeout(15000),
     cache: "no-store",

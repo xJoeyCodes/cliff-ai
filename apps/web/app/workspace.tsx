@@ -1,4 +1,6 @@
 "use client";
+import { DemoStrip } from "./demo-controls";
+import { demo } from "./demo";
 import "./rail.css";
 import { fetchRecord, sessionInfo } from "./client";
 import Link from "next/link";
@@ -50,13 +52,18 @@ export function useSession() {
   return useContext(Session);
 }
 
-const previewToken =
-  process.env.NODE_ENV === "development" &&
-  process.env.NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW === "1"
+const previewToken = demo
+  ? "browser-example"
+  : process.env.NODE_ENV === "development" &&
+      process.env.NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW === "1"
     ? "local-preview"
     : "";
 
 export function Account() {
+  if (demo) return <span>Demo engineer</span>;
+  return <OperatorAccount />;
+}
+function OperatorAccount() {
   const { token, setSession } = useSession();
   const [open, show] = useState(false);
   const [checking, check] = useState(false);
@@ -277,6 +284,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
         >
           Skip to workspace
         </a>
+        {demo && <DemoStrip />}
         <div className={"frame " + (compact ? "narrow" : "")}>
           <aside className="rail">{sidebar(false)}</aside>
           <div className="min-w-0">

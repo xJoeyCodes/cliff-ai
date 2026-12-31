@@ -1,4 +1,5 @@
 "use client";
+import { demo } from "./demo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -84,9 +85,10 @@ export function Begin({ ticket }: { ticket: Ticket }) {
           </label>
           {confirm && (
             <p>
-              Investigate {scope} in a new sandbox? This can use paid model
-              requests and send synthetic ticket details to the configured
-              provider.
+              {demo
+                ? "Explore an example investigation for this ticket?"
+                : "Investigate " + scope + " in a new sandbox?"}{" "}
+              {!demo && "This can use paid model calls."}
             </p>
           )}
           <div className="flex flex-wrap gap-2">

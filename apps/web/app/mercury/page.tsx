@@ -1,4 +1,6 @@
 "use client";
+import { DemoStrip } from "../demo-controls";
+import { demo } from "../demo";
 import { useRef, useState, FormEvent, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -409,6 +411,7 @@ export default function Mercury() {
   }
   return (
     <div className="portal">
+      {demo && <DemoStrip />}
       <header className="customerbar">
         <Link className="brand" href="/">
           cliff<span>.</span>
@@ -418,19 +421,20 @@ export default function Mercury() {
           {user && !blocked && (
             <>
               <span className="identityTag">{user.name}</span>
-              {(process.env.NODE_ENV !== "development" ||
-                process.env.NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW !== "1" ||
-                user.name !== "demo-customer") && (
-                <button
-                  className="btn"
-                  onClick={() => logOut.mutate()}
-                  disabled={logOut.isPending}
-                  aria-label="Sign out"
-                >
-                  <LogOut />
-                  <span className="hidden sm:inline">Sign out</span>
-                </button>
-              )}
+              {!demo &&
+                (process.env.NODE_ENV !== "development" ||
+                  process.env.NEXT_PUBLIC_CLIFF_LOCAL_PREVIEW !== "1" ||
+                  user.name !== "demo-customer") && (
+                  <button
+                    className="btn"
+                    onClick={() => logOut.mutate()}
+                    disabled={logOut.isPending}
+                    aria-label="Sign out"
+                  >
+                    <LogOut />
+                    <span className="hidden sm:inline">Sign out</span>
+                  </button>
+                )}
             </>
           )}
           <ThemeButton />

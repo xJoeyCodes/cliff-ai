@@ -348,3 +348,5 @@ select:focus-visible {
     scale: none;
   }
 }
+
+.demoStrip{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--border);padding:6px 12px;font-size:12px}.demoStrip :is(a,button){color:var(--primary);text-decoration:underline}.portal:has(.demoStrip){display:flex;flex-direction:column}@media(max-width:720px){.demoStrip span{display:none}}

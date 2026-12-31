@@ -180,3 +180,19 @@ def test_engineer_delete(client):  # noqa: F811
     assert client.get(ROOT + "/threads", headers=HEAD).json()["items"] == []
     assert client.get(ROOT + "/threads/" + key, headers=HEAD).status_code == 404
     assert client.delete(path, headers=ENGINEER).status_code == 404
+
+
+def test_walkthrough_is_loopback_only(client, monkeypatch):  # noqa: F811
+    url = ROOT + "/threads"
+    with TestClient(main.app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345)) as local:
+        assert local.get(url, headers=HEAD).status_code == 401
+        with main.db.write(main.engine) as conn:
+            conn.execute(
+                main.db.customers.insert().values(
+                    id="walkthrough", name="demo-customer", salt="00", password_hash="00"
+                )
+            )
+        monkeypatch.setattr(main.app.state, "walkthrough", True, raising=False)
+        assert local.get(url, headers=HEAD).json()["name"] == "demo-customer"
+        assert local.get(url, headers={**HEAD, "host": "external.example"}).status_code == 401
+        assert local.get("/tickets").status_code == 401

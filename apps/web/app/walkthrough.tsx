@@ -105,30 +105,33 @@ function Stage({ step, stop }: { step: number; stop: () => void }) {
   if (step === 1)
     return (
       <>
-        <div className="layers">
-          <div>Live Mercury</div>
-          <div>
-            <b>
-              <Box />
-              Isolated copy
-            </b>
-            <strong>Mercury checkout</strong>
-            <p>Field notebook · 1</p>
-            <p>
-              <Check /> Studio / Saved address → 2000
-            </p>
-            <p className="bad">Enter a valid postal code</p>
-          </div>
+        <div className="copies">
+          {["Live Mercury", "Isolated copy"].map((label, i) => (
+            <div key={label}>
+              <b>
+                <Box />
+                {label}
+                <small>{i ? "Sandbox" : "Unchanged"}</small>
+              </b>
+              <strong>Mercury checkout</strong>
+              <p>Field notebook &times; 1</p>
+              <p>
+                <Check /> Studio / Saved address &middot; 2000
+              </p>
+              {!!i && <p className="bad">Enter a valid postal code</p>}
+            </div>
+          ))}
         </div>
         <div className="activity">
-          <b>Investigation activity</b>
-          <p>Start isolated Mercury</p>
-          <p>Add a Field notebook to the bag</p>
-          <p>Select Studio and check out</p>
-          <pre>
-            POST /checkout/studio{"\n"}Expected success (200) · Received 422
-          </pre>
-          <strong className="bad">Regression failed / Saved address</strong>
+          <b>Regression test / Studio</b>
+          <p>
+            Cliff adds a Field notebook to the bag and checks out with the saved
+            address in the isolated store.
+          </p>
+          <pre>POST /checkout/studio{"\n"}Expected 200 / Received 422</pre>
+          <strong className="bad">
+            Failed &middot; Enter a valid postal code
+          </strong>
         </div>
       </>
     );
@@ -155,6 +158,10 @@ function Stage({ step, stop }: { step: number; stop: () => void }) {
             <option>shop.py / Saved addresses</option>
           </select>
           <p>
+            <code>Studio: postalCode</code>
+            <br />
+            <code>Checkout: postal_code</code>
+            <br />
             Keep Depot&rsquo;s existing field and accept Studio&rsquo;s spelling
             as a fallback.
           </p>
@@ -193,10 +200,11 @@ function Stage({ step, stop }: { step: number; stop: () => void }) {
     <>
       <div className="activity">
         <b>Illustrative results</b>
-        <p>Studio checkout</p>
+        <p>Live Mercury / Unchanged</p>
+        <p>Studio checkout / Saved address</p>
         <div>
-          <span className="bad">Before → 422</span> &rarr;{" "}
-          <span className="good">After → 200</span>
+          <span className="bad">Before: 422</span> &rarr;{" "}
+          <span className="good">After: 200</span>
         </div>
         <p>Depot checkout / Passed</p>
         <p>Risk / Check other saved address formats.</p>
@@ -218,24 +226,61 @@ export function Walkthrough() {
     [playing, play] = useState(false),
     [visible, show] = useState(false);
   const ref = useRef<HTMLElement>(null);
+  const scrollStep = useRef(0);
   function start() {
     setStep(0);
     play(true);
   }
   useEffect(() => {
+    const section = ref.current!;
+    const desktop = matchMedia(
+      "(min-width: 1000px) and (min-height: 740px) and (prefers-reduced-motion: no-preference)",
+    );
+    function track() {
+      if (!desktop.matches) return;
+      const distance =
+        section.offsetHeight - section.firstElementChild!.clientHeight;
+      const current = Math.max(
+        0,
+        Math.min(
+          3,
+          Math.floor(
+            ((-section.getBoundingClientRect().top + 16) /
+              Math.max(distance, 1)) *
+              3 +
+              0.3,
+          ),
+        ),
+      );
+      if (current !== scrollStep.current) {
+        scrollStep.current = current;
+        if (section.getBoundingClientRect().top <= 16 || current === 0) {
+          play(false);
+          setStep(current);
+        }
+      }
+    }
+    function visibility() {
+      if (document.hidden) play(false);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("scroll", track);
     const observer = new IntersectionObserver(
-      ([entry]) => show(entry.isIntersecting),
+      ([entry]) =>
+        show(entry.isIntersecting && entry.intersectionRatio >= 0.15),
       { threshold: 0.15 },
     );
-    observer.observe(ref.current!);
+    observer.observe(section.firstElementChild!);
     window.addEventListener("cliff-watch", start);
     return () => {
+      window.removeEventListener("scroll", track);
+      document.removeEventListener("visibilitychange", visibility);
       observer.disconnect();
       window.removeEventListener("cliff-watch", start);
     };
   }, []);
   useEffect(() => {
-    if (!playing || !visible) return;
+    if (!playing || !visible || step === 3) return;
     const t = setTimeout(() => {
       if (step === 2) play(false);
       setStep(step + 1);
@@ -252,71 +297,97 @@ export function Walkthrough() {
       ref={ref}
       aria-label="Example investigation"
       data-visible={visible}
+      onPointerOver={(e) => {
+        if ((e.target as Element).closest(".panes"))
+          e.currentTarget
+            .querySelector<HTMLElement>(".frame")
+            ?.style.removeProperty("--turn");
+      }}
     >
-      <div className="tourbar">
-        {scenes.map(([label, Icon], i) => (
-          <button
-            key={label}
-            aria-pressed={step === i}
-            onClick={() => select(i)}
-          >
-            <Icon />
-            {label}
-          </button>
-        ))}
-      </div>
-      <div
-        className="frame"
-        onPointerMove={(e) => {
-          if (
-            e.pointerType !== "mouse" ||
-            step !== 1 ||
-            e.target !== e.currentTarget
-          )
-            return;
-          const r = e.currentTarget.getBoundingClientRect();
-          e.currentTarget.style.setProperty(
-            "--turn",
-            ((e.clientX - r.left) / r.width - 0.5) * 4 + "deg",
-          );
-        }}
-        onPointerLeave={(e) => e.currentTarget.style.removeProperty("--turn")}
-      >
-        <div className="window">
-          <CliffCore />
-          <b>
-            Mercury <span>/</span> Saved address rejected at checkout
-          </b>
-          <small>Example investigation · Mercury</small>
+      <div className="pin" data-stage={step}>
+        <div className="tourbar">
+          {scenes.map(([label, Icon], i) => (
+            <button
+              key={label}
+              aria-pressed={step === i}
+              onClick={() => select(i)}
+            >
+              <Icon />
+              {label}
+            </button>
+          ))}
         </div>
-        <div className="panes" key={step}>
-          <Stage step={step} stop={() => play(false)} />
-        </div>
-      </div>
-      <div className="caption">
-        <div aria-live="polite">
-          <h2>A checkout bug, step by step.</h2>
-          <p>{scenes[step][2]}</p>
-        </div>
-        <div>
-          <button
-            aria-label="Previous"
-            disabled={!step}
-            onClick={() => select(step - 1)}
+        <div
+          className="frame"
+          onPointerMove={(e) => {
+            if (
+              e.pointerType !== "mouse" ||
+              matchMedia("(prefers-reduced-motion: reduce)").matches ||
+              step !== 1 ||
+              (e.target as Element).closest(
+                "button,pre,code,select,p,strong,b",
+              ) ||
+              e.currentTarget.matches(":focus-within")
+            )
+              return;
+            const r = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty(
+              "--turn",
+              ((e.clientX - r.left) / r.width - 0.5) * 4 + "deg",
+            );
+          }}
+          onPointerLeave={(e) => e.currentTarget.style.removeProperty("--turn")}
+        >
+          <div className="window">
+            <CliffCore />
+            <b>
+              Mercury <span>/</span> Saved address rejected at checkout
+            </b>
+            <small>Example investigation · Mercury</small>
+          </div>
+          <div
+            className="panes"
+            key={step}
+            onPointerDown={() => play(false)}
+            onKeyDown={() => play(false)}
           >
-            <ArrowLeft />
-          </button>
-          <button onClick={() => (step === 3 ? start() : play(!playing))}>
-            {step === 3 ? <RotateCcw /> : playing ? <Pause /> : <Play />}
-            {step === 3 ? "Replay" : playing ? "Pause" : "Play"}
-          </button>
-          <button
-            aria-label="Next"
-            disabled={step === 3}
-            onClick={() => select(step + 1)}
-          >
-            <ArrowRight />
-          </button>
+            <Stage step={step} stop={() => play(false)} />
+          </div>
+        </div>
+        <div className="caption">
+          <div aria-live="polite">
+            <h2>
+              {
+                [
+                  "A customer reports a checkout bug.",
+                  "Reproduce the bug away from the live store.",
+                  "See what checkout missed.",
+                  "The change waits for your review.",
+                ][step]
+              }
+            </h2>
+            <p>{scenes[step][2]}</p>
+          </div>
+          <div>
+            <button
+              aria-label="Previous"
+              disabled={!step}
+              onClick={() => select(step - 1)}
+            >
+              <ArrowLeft />
+            </button>
+            <button onClick={() => (step === 3 ? start() : play(!playing))}>
+              {step === 3 ? <RotateCcw /> : playing ? <Pause /> : <Play />}
+              {step === 3 ? "Replay" : playing ? "Pause" : "Play"}
+            </button>
+            <button
+              aria-label="Next"
+              disabled={step === 3}
+              onClick={() => select(step + 1)}
+            >
+              <ArrowRight />
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -32,18 +32,20 @@ test("Cliff explains the repair offline and opens both workspaces", async ({
     "#engineers",
   ])
     await expect(page.locator('a[href="' + path + '"]').first()).toBeVisible();
-  await page.getByRole("button", { name: /Watch the investigation/i }).click();
+  await page.getByRole("button", { name: /Watch Cliff work/i }).click();
   const tour = page.locator("#how");
   const action = (name: string) =>
     tour.getByRole("button", { name, exact: true });
   await action("Pause").click();
   await action("Next").click();
   await expect(tour).toContainText("422");
+  await expect(tour).toContainText("Live Mercury");
+  await expect(tour).toContainText("Isolated copy");
   await action("Next").click();
   await action("Original").click();
-  await expect(tour.locator("code")).not.toContainText("postalCode");
+  await expect(tour.locator("pre code")).not.toContainText("postalCode");
   await action("Proposed").click();
-  await expect(tour.locator("code")).toContainText("postalCode");
+  await expect(tour.locator("pre code")).toContainText("postalCode");
   await action("Next").click();
   await expect(tour).toContainText(/Awaiting engineer review/i);
   await action("Replay").click();
@@ -80,5 +82,5 @@ test("responsive walkthrough keeps scrolling inside the editor", async ({
   await file.selectOption({ index: 1 });
   await expect(page.locator("#how")).toContainText("8001");
   await file.selectOption({ index: 0 });
-  await expect(page.locator("#how code")).toBeVisible();
+  await expect(page.locator("#how pre code")).toBeVisible();
 });

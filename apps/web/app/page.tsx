@@ -100,8 +100,9 @@ export default function Entry() {
             <small>For engineers</small>
             <h2>See why the change works.</h2>
             <p>
-              Open Investigations from the inbox. Follow what Cliff tried, what
-              it observed and how it tested the change.
+              Follow what Cliff tried, what it observed and how it tested the
+              change. Revise the draft in the sandbox editor and request fresh
+              checks.
             </p>
             <Link prefetch={false} href="/inbox">
               Open engineering inbox <ArrowUpRight />
@@ -118,7 +119,7 @@ export default function Entry() {
               postalCode: &quot;2000&quot;{"\n"}POST /checkout/studio → 422
             </pre>
             <strong>shop.py / Validation key</strong>
-            <pre>Saved postal_code{"\n"}Proposed postal_code or postalCode</pre>
+            <pre>Saved postalCode{"\n"}Read postal_code, then postalCode</pre>
           </article>
         </section>
         <section className="trust">

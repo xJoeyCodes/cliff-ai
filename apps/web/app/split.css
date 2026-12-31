@@ -150,3 +150,330 @@
     width: 100%;
   }
 }
+
+.landing #how .pin {
+  position: relative;
+  padding-top: 8px;
+}
+.landing .pin .frame {
+  display: block;
+  height: auto;
+  background: var(--card);
+  transform: perspective(1500px) rotateY(var(--turn, 0deg));
+}
+.landing .window {
+  background: var(--sidebar);
+}
+.landing .tourbar button {
+  transition:
+    background-color 180ms,
+    color 180ms;
+}
+.landing .panes {
+  animation: settleCopy 0.22s ease-out;
+}
+.landing .panes .copies {
+  perspective: 940px;
+  min-height: 368px;
+  background: var(--sidebar);
+  position: relative;
+}
+.landing .copies > div {
+  border: 1px solid var(--border);
+  background: var(--card);
+  position: absolute;
+  width: 78%;
+  left: 6%;
+  top: 5%;
+  padding: 16px;
+  border-radius: 14px;
+  min-height: 66%;
+  box-shadow: 0 8px 24px #10274b12;
+}
+.landing .copies > div:first-child {
+  transform: rotateX(8deg) rotateY(-6deg);
+  background: var(--soft);
+}
+.landing .copies > div + div {
+  border-color: var(--primary);
+  transform: translate(14%, 42%) rotateX(3deg);
+  box-shadow:
+    0 6px 0 var(--border),
+    0 20px 28px #122f5a22;
+  animation: splitStore 820ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.landing .copies small {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--primary);
+}
+.landing .copies p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.landing .copies p svg {
+  display: inline;
+}
+.landing .pin[data-stage="2"] .source {
+  animation: flattenCopy 0.54s both;
+}
+.landing .pin .caption {
+  padding: 18px 0 28px;
+}
+.landing .pin .caption h2 {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+}
+.landing .panes pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.landing .tree code {
+  font: 13px var(--font-geist-mono);
+}
+@keyframes splitStore {
+  from {
+    transform: translate(0, 0) rotateX(8deg) rotateY(-6deg);
+  }
+}
+@keyframes flattenCopy {
+  from {
+    transform: perspective(900px) rotateX(6deg) translateY(14px);
+  }
+}
+@keyframes settleCopy {
+  from {
+    opacity: 0.65;
+  }
+}
+@media (min-width: 1000px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+  .landing #how .pin {
+    position: sticky;
+    top: 8px;
+    margin-bottom: 0;
+  }
+  .landing #how {
+    display: flow-root;
+  }
+  .landing #how:after {
+    display: block;
+    content: "";
+    height: 85vh;
+  }
+  .landing .pin .panes {
+    min-height: 392px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .pin .panes .copies {
+    min-height: 326px;
+  }
+  .landing .copies > div {
+    padding: 11px;
+    width: 84%;
+    left: 3%;
+  }
+  .landing .copies > div + div {
+    transform: translate(10%, 42%);
+  }
+  .landing .pin .caption {
+    align-items: start;
+  }
+  .landing .pin .caption h2 {
+    font-size: 18px;
+  }
+  .landing .window small {
+    white-space: normal;
+  }
+  .landing .panes .tree p {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .landing .pin .frame {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .pin * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.landing .pin .window {
+  background: var(--sidebar);
+}
+.landing .pin .window small {
+  color: var(--primary);
+}
+.landing .pin .activity pre {
+  white-space: pre-wrap;
+}
+.landing .pin .panes .activity {
+  background: var(--card);
+}
+.landing .pin .panes .activity strong {
+  display: block;
+  margin-top: 14px;
+}
+.landing .pin .panes .activity .good {
+  color: var(--success);
+}
+.landing .pin .panes .activity .bad {
+  color: var(--failure);
+}
+.landing .pin .panes .tree code {
+  overflow-wrap: anywhere;
+}
+.landing .pin .source pre:focus-visible {
+  outline-offset: -3px;
+}
+.landing .pin .panes .source pre {
+  scrollbar-width: thin;
+}
+.landing .pin .panes .source pre code {
+  white-space: pre;
+}
+.landing .pin .panes .source pre code > span {
+  white-space: pre;
+}
+.landing .pin .panes .source pre code > span.marked {
+  background: var(--soft);
+}
+.landing .pin .frame:has(.panes:hover) {
+  transform: none;
+}
+@media (max-width: 760px) {
+  .landing .pin {
+    display: flex;
+    flex-direction: column;
+  }
+  .landing .pin .caption {
+    order: -1;
+    gap: 8px;
+    padding: 8px 0 14px;
+  }
+  .landing .pin .caption p {
+    font-size: 14px;
+  }
+  .landing .pin .tourbar {
+    width: 100%;
+  }
+  .landing .pin .caption > div:last-child {
+    gap: 6px;
+  }
+  .landing .pin .frame .window {
+    padding: 8px;
+  }
+  .landing .pin .panes .tree p:last-child {
+    display: none;
+  }
+  .landing .panes .tree select {
+    min-height: 44px;
+  }
+  .landing .pin .copies small {
+    font-size: 11px;
+  }
+  .landing .frame .panes > div {
+    max-width: 100%;
+  }
+}
+
+.landing .opening h1 {
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.landing .opening h1 span,
+.landing .word span {
+  color: var(--primary);
+}
+.landing .opening .strataDrawing i {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 20px,
+      color-mix(in srgb, var(--primary) 16%, transparent) 21px 22px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 20px,
+      color-mix(in srgb, var(--primary) 16%, transparent) 21px 22px
+    ),
+    color-mix(in srgb, var(--card) 78%, transparent);
+}
+.landing .pin .copies > div:first-child {
+  background: var(--soft);
+  border-top: 2px solid var(--primary);
+}
+.landing .pin .copies > div + div {
+  animation-name: unstack;
+  transform: translate(14%, 42%) rotateX(3deg);
+}
+@keyframes unstack {
+  from {
+    transform: translate(1%, 21%) rotateX(9deg) rotateY(-5deg);
+  }
+}
+.landing .pin .copies > div:first-child b {
+  margin-bottom: 8px;
+}
+.landing .copies > div:first-child p {
+  visibility: hidden;
+}
+.landing .pin .copies > div + div .bad {
+  animation: showIssue 0.22s 0.62s backwards;
+}
+@keyframes showIssue {
+  from {
+    opacity: 0;
+  }
+}
+.landing .pin .tree code {
+  display: inline-block;
+  background: var(--soft);
+  padding: 2px 6px;
+  margin-bottom: 5px;
+  color: var(--primary);
+}
+.landing .pin .frame:focus-within {
+  transform: none;
+}
+.landing .opening .actions .pick > div {
+  left: 0;
+  right: auto;
+}
+@media (min-width: 1100px) {
+  .landing .opening h1 {
+    font-size: clamp(50px, 4vw, 62px);
+    max-width: min(77%, 916px);
+  }
+  .landing .opening p {
+    font-size: 16px;
+    max-width: 690px;
+  }
+  .landing .opening {
+    padding: 18px 0;
+  }
+  .landing #how .tourbar {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .pin .copies > div + div {
+    transform: translate(10%, 42%);
+  }
+  .landing .opening .actions .pick > div {
+    width: 100%;
+  }
+  .landing .pin .caption {
+    flex-direction: column;
+  }
+  .landing .pin .caption p {
+    margin: 4px 0;
+  }
+  .landing .pin .caption > div:last-child {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

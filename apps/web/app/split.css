@@ -547,50 +547,62 @@
   }
 }
 
-/* Let the heading's travel drive both the grid and the matching Core plates. */
-@supports (animation-timeline: view()) {
-  @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-    .landing .opening {
-      view-timeline: --hero-exit block;
-    }
-    .landing .strataDrawing {
-      --lift: -10px;
-      animation: core-lift linear both;
-      animation-timeline: --hero-exit;
-      animation-range: exit 0% exit 70%;
-    }
-    .landing .strataDrawing i,
-    .landing .strataDrawing .stratum {
-      --lift: 32px;
-      animation: core-lift linear both;
-      animation-timeline: --hero-exit;
-      animation-range: exit 0% exit 70%;
-    }
-    .landing .strataDrawing :is(i, .suspension > g):nth-child(2) {
-      --lift: 13px;
-    }
-    .landing .strataDrawing :is(i, .suspension > g):nth-child(3) {
-      --lift: -6px;
-    }
-    .landing .strataDrawing :is(i, .suspension > g):nth-child(4) {
-      --lift: -25px;
-    }
-    .landing .strataDrawing .suspension > g:first-child {
-      --lift: 32px;
-    }
-    .landing .strataDrawing .suspension > g .stratum {
-      --lift: inherit;
-    }
-    .landing .strataDrawing .core {
-      overflow: visible;
-    }
+/* Reserve the same header clearance for the text and illustration. */
+.landing main .opening {
+  --headroom: clamp(44px, 5vw, 80px);
+  padding-top: var(--headroom);
+}
+.landing .opening .strata {
+  top: var(--headroom);
+  height: calc(100% - var(--headroom));
+  right: 0;
+}
+.landing .strataDrawing {
+  top: 6%;
+  width: min(88%, 35vh, 310px);
+}
+.landing .strataDrawing .core {
+  left: 50%;
+  translate: -50% 0;
+  top: -28%;
+  overflow: visible;
+}
+.landing .strataDrawing i,
+.landing .strataDrawing .stratum {
+  translate: 0 calc(var(--travel, 0) * var(--rise));
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(1) {
+  --rise: 34px;
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(2) {
+  --rise: 14px;
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(3) {
+  --rise: -6px;
+}
+.landing .strataDrawing :is(i, .suspension > g):nth-child(4) {
+  --rise: -26px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .opening .strataDrawing .suspension {
+    animation: cliff-drift 5s ease-in-out infinite;
+  }
+  .landing .opening .core:not([data-visible]) .suspension,
+  :root[data-still] .landing .opening .core .suspension {
+    animation: none;
   }
 }
-@keyframes core-lift {
-  from {
-    translate: 0 0;
+@keyframes cliff-drift {
+  0%,
+  100% {
+    translate: 0 4px;
   }
-  to {
-    translate: 0 var(--lift);
+  50% {
+    translate: 0 -6px;
+  }
+}
+@media (max-width: 760px) {
+  .landing main .opening {
+    --headroom: 36px;
   }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { CliffCore } from "./core";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Play, ArrowUpRight } from "lucide-react";
@@ -119,7 +120,65 @@ export function Landscape() {
     }
     const obs = new ResizeObserver(draw);
     obs.observe(el);
-    return () => obs.disconnect();
+    return () => {
+      obs.disconnect();
+    };
   }, []);
   return <canvas aria-hidden="true" ref={canvas} />;
+}
+
+export function HeroStack() {
+  const stack = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const motion = matchMedia(
+      "(min-width: 761px) and (prefers-reduced-motion: no-preference)",
+    );
+    const drawing = stack.current!;
+    let frame = 0;
+    let progress = 0;
+    function updateDepth() {
+      frame = 0;
+      if (!drawing) return;
+      if (
+        !motion.matches ||
+        document.documentElement.hasAttribute("data-still")
+      ) {
+        progress = 0;
+        drawing.style.removeProperty("--travel");
+        return;
+      }
+      const rect = drawing.getBoundingClientRect();
+      const target = Math.max(
+        0,
+        Math.min(1, scrollY / Math.max(180, rect.width)),
+      );
+      progress += (target - progress) * 0.18;
+      if (Math.abs(target - progress) < 0.001 || rect.bottom < -80)
+        progress = target;
+      drawing.style.setProperty("--travel", String(progress));
+      if (progress !== target) queueDepth();
+    }
+    function queueDepth() {
+      if (!frame) frame = requestAnimationFrame(updateDepth);
+    }
+    motion.addEventListener("change", queueDepth);
+    window.addEventListener("scroll", queueDepth, { passive: true });
+    window.addEventListener("resize", queueDepth);
+    queueDepth();
+    return () => {
+      cancelAnimationFrame(frame);
+      motion.removeEventListener("change", queueDepth);
+      window.removeEventListener("scroll", queueDepth);
+      window.removeEventListener("resize", queueDepth);
+    };
+  }, []);
+  return (
+    <div ref={stack} className="strataDrawing">
+      <i />
+      <i />
+      <i />
+      <i />
+      <CliffCore />
+    </div>
+  );
 }

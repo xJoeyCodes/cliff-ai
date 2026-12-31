@@ -12,7 +12,7 @@ import { Demo, Watch, Landscape } from "./entry";
 import { Walkthrough } from "./walkthrough";
 import "./landing.css";
 import "./split.css";
-import { CliffCore } from "./core";
+import { HeroStack } from "./entry";
 export const metadata = {
   title: "Meet Cliff | The autonomous product engineer",
   description:
@@ -41,13 +41,7 @@ export default function Entry() {
         <section className="opening">
           <Landscape />
           <div className="strata" aria-hidden="true">
-            <div className="strataDrawing">
-              <i />
-              <i />
-              <i />
-              <i />
-              <CliffCore />
-            </div>
+            <HeroStack />
           </div>
           <h1>
             Meet Cliff, the autonomous product engineer for modern software

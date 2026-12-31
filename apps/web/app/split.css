@@ -1,4 +1,5 @@
 .landing .opening {
+  margin-bottom: clamp(44px, 6.5vw, 104px);
   text-align: left;
   padding: 34px 0 22px;
   position: relative;
